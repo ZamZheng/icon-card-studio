@@ -1,7 +1,8 @@
 import {readFile,mkdir,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
-import {validateContent,resolveIcons} from './content.mjs';
+import {validateContent} from './content.mjs';
+import {loadPointIcons} from './icons.mjs';
 import {ROOT,json,sha256,imageFile,atomicWrite,checkDestination} from './files.mjs';
 import {localFonts} from './fonts.mjs';
 
@@ -16,17 +17,18 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
   if(path.extname(output)!==(preview?'.html':'.png'))throw Error(preview?'预览输出须为.html':'正式输出须为.png');
   const lock=await verifyPackage(),master=await json(path.join(ROOT,'config/master.v1.json'));
   const absoluteInput=await realpath(path.resolve(input)),data=validateContent(await json(absoluteInput));
-  const icons=resolveIcons(data.points,await json(path.join(ROOT,'config/icons.json')));
+  const icons=await loadPointIcons(data.points,await json(path.join(ROOT,'config/icons.json')),path.dirname(absoluteInput));
   const logoSource=logo?await imageFile(path.resolve(logo)):await installedLogo();
   const portraitPath=portrait?path.resolve(portrait):data.portrait?.file?path.resolve(path.dirname(absoluteInput),data.portrait.file):null;
   const portraitSource=portraitPath?await imageFile(portraitPath):null;
   const missing=[];if(!logoSource)missing.push('ICON Logo未导入');if(!portraitSource)missing.push('未提供人物肖像');
   if(missing.length&&!diagnostic)throw Error(missing.join('；')+'。导入Logo并提供--portrait，或使用preview --diagnostic检查版式');
-  const protectedFiles=[absoluteInput,...[logoSource?.absolute,portraitSource?.absolute].filter(Boolean)];
+  const protectedFiles=[absoluteInput,...[logoSource?.absolute,portraitSource?.absolute,...icons.map(i=>i.asset?.absolute)].filter(Boolean)];
   const dest=await checkDestination(output,protectedFiles);
   const base=dest.replace(/\.(html|png)$/,'');
   const previewFile=preview?dest:base+'.preview.html';const reportFile=base+'.report.json';
   for(const f of [previewFile,reportFile,base+'.bundle.json',base+'.bundle/content.json',base+'.bundle/report.json',base+'.bundle/manifest.json',base+'.bundle/package.lock.json',base+'.bundle/portrait.png',base+'.bundle/portrait.jpg',base+'.bundle/portrait.webp',base+'.bundle/logo.png',base+'.bundle/logo.jpg',base+'.bundle/logo.webp'])await checkDestination(f,protectedFiles);
+  for(const icon of icons)if(icon.asset)await checkDestination(path.join(base+'.bundle',icon.bundleFile),protectedFiles);
   const allText=JSON.stringify(data)+JSON.stringify(master.brand)+'一份重要提醒';
   const fonts=await localFonts(master,allText);
   let css=fonts.css+await readFile(path.join(ROOT,'template/card.css'),'utf8');
@@ -40,7 +42,10 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
     const context=await browser.newContext({viewport:{width:1080,height:1350},deviceScaleFactor:2});
     const page=await context.newPage();await page.route(/^https?:\/\//,r=>r.abort());const resourceErrors=[];
     page.on('requestfailed',r=>resourceErrors.push(r.url()));page.on('pageerror',e=>resourceErrors.push(e.message));
-    const iconMarkup=await Promise.all(icons.map(async i=>({...i,svg:await readFile(path.join(ROOT,'assets/icons',i.file),'utf8')})));
+    const iconMarkup=icons.map(({asset,...icon})=>icon);
+    await page.evaluate(async urls=>{
+      for(const url of urls){const image=new Image();image.src=url;try{await image.decode();}catch{throw Error('本期图标PNG解码失败');}if(!image.naturalWidth)throw Error('本期图标PNG解码失败');}
+    },[...new Set(icons.filter(i=>i.asset).map(i=>i.asset.url))]);
     const signature=await readFile(path.join(ROOT,'assets/brand/signature.svg'),'utf8');
     const shield=await readFile(path.join(ROOT,'assets/icons/shield.svg'),'utf8');
     const footerWaves=await readFile(path.join(ROOT,'assets/backgrounds/footer-arcs.v1.svg'),'utf8');
@@ -106,7 +111,8 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
       for(const nodeId of nodeIds){const {fonts}=await cdp.send('CSS.getPlatformFontsForNode',{nodeId});actualFonts[role].push(...fonts.map(({familyName,isCustomFont})=>({familyName,isCustomFont})));}
       if(!actualFonts[role].length||actualFonts[role].some(f=>!f.isCustomFont))checks.errors.push({region:role,type:'font-fallback',detail:'未使用完整本地字体'});
     }
-    const report={schemaVersion:1,toolVersion:master.version,masterStatus:master.status,packageHash:sha256(JSON.stringify(lock)),runtime:{node:process.versions.node,browser:browser.version(),platform:process.platform,arch:process.arch},ok:checks.errors.length===0,exportAllowed:checks.errors.length===0&&missing.length===0&&!diagnostic,errors:checks.errors,warnings:missing,contentIntegrity:true,contentSha256:sha256(JSON.stringify(data)),logoSha256:logoSource?.sha256,portraitSha256:portraitSource?.sha256,reviewStatus:data.reviewStatus,visualApproval:'pending',publishReady:false,icons:icons.map(({semantics,...i})=>i),fontFiles:fonts.files,actualFonts,metrics:checks.metrics};
+    const renderedTypography=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-role]')].map(el=>{const s=getComputedStyle(el);return [el.dataset.role,{family:s.fontFamily,size:parseFloat(s.fontSize),weight:Number(s.fontWeight),whiteSpace:s.whiteSpace}];})));
+    const report={schemaVersion:1,toolVersion:master.version,masterStatus:master.status,packageHash:sha256(JSON.stringify(lock)),runtime:{node:process.versions.node,browser:browser.version(),platform:process.platform,arch:process.arch},ok:checks.errors.length===0,exportAllowed:checks.errors.length===0&&missing.length===0&&!diagnostic,errors:checks.errors,warnings:missing,contentIntegrity:true,contentSha256:sha256(JSON.stringify(data)),logoSha256:logoSource?.sha256,portraitSha256:portraitSource?.sha256,reviewStatus:data.reviewStatus,visualApproval:'pending',publishReady:false,icons:icons.map(({semantics,svg,asset,...i})=>i),fontFiles:fonts.files,actualFonts,renderedTypography,metrics:checks.metrics};
     await atomicWrite(previewFile,await page.content());await atomicWrite(reportFile,JSON.stringify(report,null,2)+'\n');
     if(preview)return {...report,preview:previewFile,report:reportFile};
     if(!report.exportAllowed)throw Error('排版检查失败：'+checks.errors.map(e=>`${e.region}：${e.detail}`).join('；')+`。报告：${reportFile}；未覆盖正式PNG`);
@@ -116,10 +122,12 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
     const extension=s=>s.mime==='image/jpeg'?'.jpg':s.mime==='image/webp'?'.webp':'.png';
     const portraitName='portrait'+extension(portraitSource),logoName='logo'+extension(logoSource);
     await atomicWrite(path.join(bundleDir,portraitName),portraitSource.bytes);await atomicWrite(path.join(bundleDir,logoName),logoSource.bytes);
-    await atomicWrite(path.join(bundleDir,'content.json'),JSON.stringify({...data,portrait:{...data.portrait,file:portraitName}},null,2)+'\n');
+    for(const icon of icons)if(icon.asset)await atomicWrite(path.join(bundleDir,icon.bundleFile),icon.asset.bytes);
+    const bundlePoints=data.points.map((point,index)=>point.icon?{...point,icon:{...point.icon,file:icons[index].bundleFile}}:point);
+    await atomicWrite(path.join(bundleDir,'content.json'),JSON.stringify({...data,points:bundlePoints,portrait:{...data.portrait,file:portraitName}},null,2)+'\n');
     await atomicWrite(path.join(bundleDir,'report.json'),JSON.stringify(report,null,2)+'\n');
     await atomicWrite(path.join(bundleDir,'package.lock.json'),JSON.stringify(lock,null,2)+'\n');
-    const manifest={toolVersion:master.version,packageHash:report.packageHash,content:'content.json',portrait:portraitName,logo:logoName,report:'report.json',logoSha256:logoSource.sha256,portraitSha256:portraitSource.sha256,command:'在对应版本工具仓库中运行 npm run render -- --input <本包>/content.json --logo <本包>/'+logoName+' --output /tmp/reproduced.png'};
+    const manifest={toolVersion:master.version,packageHash:report.packageHash,content:'content.json',portrait:portraitName,logo:logoName,report:'report.json',logoSha256:logoSource.sha256,portraitSha256:portraitSource.sha256,icons:icons.filter(i=>i.asset).map(({id,bundleFile,sha256,viewBox,meaning,source})=>({id,file:bundleFile,sha256,viewBox,meaning,source})),command:'在对应版本工具仓库中运行 npm run render -- --input <本包>/content.json --logo <本包>/'+logoName+' --output /tmp/reproduced.png'};
     await atomicWrite(path.join(bundleDir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
     await atomicWrite(base+'.bundle.json',JSON.stringify(manifest,null,2)+'\n');
     await atomicWrite(dest,png);return {...report,output:dest,preview:previewFile,report:reportFile,bundle:bundleDir};

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "generationOwner": "GPT through the available image generation tool",
+  "rendererCallsImageModel": false,
+  "color": "#04274b",
+  "style": "统一细线、圆角端点、简笔轮廓、透明底，无文字、无阴影、无渐变",
+  "displaySize": 83,
+  "output": "PNG original; one file per point or one transparent atlas with measured viewBox for each point",
+  "promptTemplate": "为本条知识点生成一个含义清楚的医疗科普简笔图标：{meaning}。只使用#04274b深蓝色细线、圆角端点和连接，透明背景，主体居中，留少量等距空白。统一线宽，缩到83px仍清楚可辨。不要文字、字母、数字、水印、阴影、渐变或背景色块。只表现本条核心含义，不编造医学操作，不复用前期同序号的图形。",
+  "review": [
+    "逐条确认图标与本条文案有可解释的对应关系",
+    "检查深蓝细线、透明底、尺寸和光学重量一致",
+    "使用图集时读取实际PNG尺寸，测量各图边界，不假定模型输出尺寸",
+    "将原文件、meaning、source和可选viewBox交给渲染器并归档"
+  ]
+}

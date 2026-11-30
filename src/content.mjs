@@ -9,9 +9,16 @@ export function validateContent(value) {
   if (!Array.isArray(value.points) || ![3,4].includes(value.points.length)) throw Error('知识点必须为3或4条，不自动凑数');
   for (const [i,p] of value.points.entries()) {
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw Error(`知识点${i+1}必须为对象`);
-    for (const k of Object.keys(p)) if (!['heading','body','iconId','iconSemantic'].includes(k)) throw Error(`知识点${i+1}未知字段：${k}`);
+    for (const k of Object.keys(p)) if (!['heading','body','iconId','iconSemantic','icon'].includes(k)) throw Error(`知识点${i+1}未知字段：${k}`);
     for (const k of ['heading','body']) if (typeof p[k] !== 'string' || !p[k].trim()) throw Error(`知识点${i+1}缺少${k}`);
-    if (!p.iconId && !p.iconSemantic) throw Error(`知识点${i+1}需提供iconId或iconSemantic`);
+    if(p.icon!==undefined){
+      if(!p.icon||typeof p.icon!=='object'||Array.isArray(p.icon))throw Error(`知识点${i+1}的icon须为对象`);
+      if(p.iconId||p.iconSemantic)throw Error(`知识点${i+1}的本期图标不能与iconId/iconSemantic混用`);
+      for(const k of Object.keys(p.icon))if(!['file','meaning','source','viewBox'].includes(k))throw Error(`知识点${i+1}图标未知字段：${k}`);
+      for(const k of ['file','meaning','source'])if(typeof p.icon[k]!=='string'||!p.icon[k].trim())throw Error(`知识点${i+1}图标缺少${k}`);
+      if(/^[a-z][a-z0-9+.-]*:\/\//i.test(p.icon.file))throw Error('本期图标必须是本地PNG文件，不能使用远程URL');
+      if(p.icon.viewBox!==undefined){const v=p.icon.viewBox;if(!Array.isArray(v)||v.length!==4||v.some(n=>!Number.isFinite(n))||v[0]<0||v[1]<0||v[2]<=0||v[3]<=0)throw Error(`知识点${i+1}图标viewBox须为有效的[x,y,width,height]`);}
+    }else if (!p.iconId && !p.iconSemantic) throw Error(`知识点${i+1}需提供本期icon或兼容的iconId/iconSemantic`);
   }
   for (const [field,target] of [['titleEmphasis','title'],['introductionEmphasis','introduction']]) {
     if (value[field] === undefined) continue;

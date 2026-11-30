@@ -1,6 +1,6 @@
 {
   "id": "icon-blue-white",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "status": "confirmed",
   "confirmation": {
     "by": "user",
@@ -8,33 +8,160 @@
     "timezone": "Asia/Shanghai",
     "approvedFromVersion": "0.1.3",
     "basis": "用户明确回复“没问题”，并要求将最近几轮的视觉调整写入GitHub工具包。",
-    "scope": "固定视觉母版；每期文案确认、合成图验收和医学审核独立记录。"
+    "scope": "固定视觉母版；每期文案确认、合成图验收和医学审核独立记录。",
+    "productionUpdate": {
+      "date": "2026-11-30",
+      "basis": "用户确认第003期R04，并要求将正文自然换行、400字重、按文意生成图标同步为正式能力",
+      "scope": "正文排版及本期图标输入流程；固定背景、品牌和其余版式保留"
+    }
   },
-  "canvas": {"width": 1080, "height": 1350, "scale": 2},
-  "brand": {"column": "康复小纸条", "communityLead": "向光而行", "communityName": "粉红伙伴社区"},
-  "colors": {"ink": "#04274b", "blue": "#0069ba", "yellow": "#ffce00", "green": "#00a77b", "purple": "#9848b4"},
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "scale": 2
+  },
+  "brand": {
+    "column": "康复小纸条",
+    "communityLead": "向光而行",
+    "communityName": "粉红伙伴社区"
+  },
+  "colors": {
+    "ink": "#04274b",
+    "blue": "#0069ba",
+    "yellow": "#ffce00",
+    "green": "#00a77b",
+    "purple": "#9848b4"
+  },
   "typography": {
-    "title": {"family": "Noto Sans SC", "weight": 900, "size": 72, "lineHeight": 1.2, "skewDegrees": -10},
-    "column": {"family": "Noto Sans SC", "weight": 700, "size": 31, "lineHeight": 1.4},
-    "introduction": {"family": "Noto Sans SC", "weight": 400, "size": 24, "lineHeight": 1.5},
-    "pointHeading": {"family": "Noto Sans SC", "weight": 800, "size": 32, "lineHeight": 1.4},
-    "pointBody": {"family": "Noto Sans SC", "weight": 500, "size": 21, "lineHeight": 1.5},
-    "number": {"family": "Roboto Condensed", "weight": 700, "style": "italic", "size": 68, "lineHeight": 1.2},
-    "reminderHeading": {"family": "Noto Sans SC", "weight": 900, "size": 42, "lineHeight": 1.4, "skewDegrees": -8},
-    "reminderBody": {"family": "Noto Sans SC", "weight": 400, "size": 24, "lineHeight": 1.45},
-    "signature": {"family": "Noto Sans SC", "weight": 400, "size": 28, "lineHeight": 1.5}
+    "title": {
+      "family": "Noto Sans SC",
+      "weight": 900,
+      "size": 72,
+      "lineHeight": 1.2,
+      "skewDegrees": -10
+    },
+    "column": {
+      "family": "Noto Sans SC",
+      "weight": 700,
+      "size": 31,
+      "lineHeight": 1.4
+    },
+    "introduction": {
+      "family": "Noto Sans SC",
+      "weight": 400,
+      "size": 24,
+      "lineHeight": 1.5
+    },
+    "pointHeading": {
+      "family": "Noto Sans SC",
+      "weight": 800,
+      "size": 32,
+      "lineHeight": 1.4
+    },
+    "pointBody": {
+      "family": "Noto Sans SC",
+      "weight": 400,
+      "size": 21,
+      "lineHeight": 1.5
+    },
+    "number": {
+      "family": "Roboto Condensed",
+      "weight": 700,
+      "style": "italic",
+      "size": 68,
+      "lineHeight": 1.2
+    },
+    "reminderHeading": {
+      "family": "Noto Sans SC",
+      "weight": 900,
+      "size": 42,
+      "lineHeight": 1.4,
+      "skewDegrees": -8
+    },
+    "reminderBody": {
+      "family": "Noto Sans SC",
+      "weight": 400,
+      "size": 24,
+      "lineHeight": 1.45
+    },
+    "signature": {
+      "family": "Noto Sans SC",
+      "weight": 400,
+      "size": 28,
+      "lineHeight": 1.5
+    }
   },
   "regions": {
-    "logo": {"x": 48, "y": 26, "width": 178, "height": 112},
-    "masthead": {"x": 286, "y": 59, "width": 320, "height": 48},
-    "title": {"x": 44, "y": 158, "width": 568, "height": 190},
-    "introduction": {"x": 48, "y": 414, "width": 600, "height": 90},
-    "portrait": {"x": 618, "y": 28, "width": 550, "height": 530},
-    "points": {"x": 36, "y": 532, "width": 990, "height": 492},
-    "reminder": {"x": 16, "y": 1077, "width": 1020, "height": 155},
-    "signature": {"x": 570, "y": 1265, "width": 467, "height": 50}
+    "logo": {
+      "x": 48,
+      "y": 26,
+      "width": 178,
+      "height": 112
+    },
+    "masthead": {
+      "x": 286,
+      "y": 59,
+      "width": 320,
+      "height": 48
+    },
+    "title": {
+      "x": 44,
+      "y": 158,
+      "width": 568,
+      "height": 190
+    },
+    "introduction": {
+      "x": 48,
+      "y": 414,
+      "width": 600,
+      "height": 90
+    },
+    "portrait": {
+      "x": 618,
+      "y": 28,
+      "width": 550,
+      "height": 530
+    },
+    "points": {
+      "x": 36,
+      "y": 532,
+      "width": 990,
+      "height": 492
+    },
+    "reminder": {
+      "x": 16,
+      "y": 1077,
+      "width": 1020,
+      "height": 155
+    },
+    "signature": {
+      "x": 570,
+      "y": 1265,
+      "width": 467,
+      "height": 50
+    }
   },
-  "presets": {"3": {"rowHeight": 148, "gap": 24}, "4": {"rowHeight": 114, "gap": 12}},
-  "capacity": {"titleLines": 2, "introductionLines": 2, "headingLines": 1, "bodyLines": 2, "reminderLines": 2},
-  "rowAccentOrder": ["yellow", "green", "purple", "green"]
+  "presets": {
+    "3": {
+      "rowHeight": 148,
+      "gap": 24
+    },
+    "4": {
+      "rowHeight": 114,
+      "gap": 12
+    }
+  },
+  "capacity": {
+    "titleLines": 2,
+    "introductionLines": 2,
+    "headingLines": 1,
+    "bodyLines": 2,
+    "reminderLines": 2
+  },
+  "rowAccentOrder": [
+    "yellow",
+    "green",
+    "purple",
+    "green"
+  ]
 }
