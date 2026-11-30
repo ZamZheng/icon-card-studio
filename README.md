@@ -2,13 +2,14 @@
 
 固定蓝白母版的「康复小纸条」排版工具。输入本期文案和处理好的肖像，使用本地真实字体生成 **2160×2700 PNG、预览、检查报告和复现包**。
 
-当前版本：`0.1.4`。**蓝白固定母版 V1 已由用户确认，作为日常出图默认规范。** 最新集中说明见[已确认母版规范](docs/approved-master.v1.md)，确认记录保存在config/master.v1.json。用户上传的原始ICON Logo已原样接入并登记摘要。字体采用已确认的开源近似方案，不声称识别出了参考图的原字体。
+当前版本：`0.2.0`。**蓝白固定母版 V1 已由用户确认，作为日常出图默认规范。** 最新集中说明见[已确认母版规范](docs/approved-master.v1.md)，确认记录保存在config/master.v1.json。用户上传的原始ICON Logo已原样接入并登记摘要。字体采用已确认的开源近似方案，不声称识别出了参考图的原字体。
 
 ## 日常入口
 
 - [私有 Logo 上传页面](https://icon-card-assets-zamzheng.mutedmixer64.chatgpt.site)
 - [已确认母版规范：色块、背景、图标与字体](docs/approved-master.v1.md)
 - [字体分析与选择](docs/typography.md)
+- [按每条文意生成图标与输入协议](docs/generated-icons.md)
 - [母版拆解](docs/master.md)
 - [GPT / Notion 操作流程](docs/workflow.md)
 - [实际验证记录](docs/validation.md)
@@ -57,9 +58,11 @@ npm run render -- --input /tmp/run/content.json --portrait /tmp/run/portrait.png
 
 固定：背景、品牌栏、字号与字重、四色肖像框、编号色条、知识列表网格、提醒条、社区落款。
 
-变化：期数、标题、标题强调词、引导语、3或4条知识点、提醒正文、肖像、语义图标选择。3条和4条各有固定预设，没有空白第四项。引导语统一使用24px普通字重，不做局部加粗；旧输入中的introductionEmphasis字段保留兼容，但不改变字重。
+变化：期数、标题、标题强调词、引导语、3或4条知识点、提醒正文、肖像、按每条文意新生成的图标原文件。3条和4条各有固定预设，没有空白第四项。引导语统一使用24px普通字重，不做局部加粗；旧输入中的introductionEmphasis字段保留兼容，但不改变字重。
 
-知识点提供 `iconId`，或从注册表映射 `iconSemantic`。未知ID报错，未知语义明确回退到通用信息符号。工具不调用AI决定图标。
+要点正文默认使用 Noto Sans SC 21px / 400，与引导语同字重；按正文栏宽满行自然换行，输入中的换行不再强制分行，原始文案仍完整保留。
+
+新一期由 GPT 按每条文意调用图像工具生成深蓝细线图标，传入 `points[].icon` 的 PNG 原文件、含义和来源；工具校验、嵌入并将原文件随复现包保存，同一图集只保存一份。支持透明 PNG 图集的 `viewBox`。Node 不内置生图 API。旧 `iconId` / `iconSemantic` 保留兼容，不能用兼容图标冒充本期新生成图标；详见[按文意生成图标](docs/generated-icons.md)。
 
 容量：标题最多2行、引导语2行、小标题1行、每条正文2行、提醒正文2行。实际是否可容纳由浏览器测量决定；不通过删字、截断、自动缩字或重排内容适配。超长内容需回到文案确认步骤。
 

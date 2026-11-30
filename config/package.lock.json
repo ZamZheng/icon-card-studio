@@ -19,14 +19,16 @@
     "assets/icons/skin-care.svg": "857ba24c599e9e132877df24ae07fba896dff1ebfb596bb3b3cfe1c34843cd3e",
     "assets/icons/sun-protection.svg": "1dcd4bd8f91d3b2e35f11cf866a1e36a78cd36794ca31d449dd6304387b2fbe1",
     "assets/icons/water-drop.svg": "e9cf7ac530bae82448f3df79114cc8d4d8c3effa68ae4950ae784a661224675f",
+    "config/icon-generation.v1.json": "9899e33f6a5bbdfe755802fa3e671f4b9a0e2858be948f8fd8f607c88f9d6a09",
     "config/icons.json": "c1b56dcd3ff591a78aaebed872f64f09cd7d52a4ad34860c882fb86f7830c356",
-    "config/master.v1.json": "5f5d03cff97b026ca51d166a54ab3c5107326d4e278ae68718d19ddcde778f9b",
-    "package-lock.json": "3f8cbf5ca89c29fad2822d372306c6def088c16ac795e01da8c4bc1592b69be0",
-    "src/content.mjs": "dc948120b589b88fefc41de280440e67eed60df81adfe8c123ad0a7ef102fed4",
+    "config/master.v1.json": "067fd36594bb3310fbc2bb41805a9bb3961372add5bce57c88699880658ef3b5",
+    "package-lock.json": "3ee89aada78ff6fddaaf0ce96be31408c0a8890af1e933b098da2d983f257b4a",
+    "src/content.mjs": "3374b3d3257ddf45078b1a42c6b8fdb0784344c5d0a424af21bbe25bae214c85",
     "src/files.mjs": "f6c5963deb079c0f94e222ec943337f59f2338427315f3f352c32c975d60cab7",
     "src/fonts.mjs": "ddf5b4bbbb85d63c3fbe30b9a2a746a7a2e3d56a471f28779f96e495bcfda6ae",
-    "src/render.mjs": "9ec3d74c0229b65adcf1ec210ad94d2272a0454e2861b493c04a9de1be7d7b29",
-    "template/card.css": "0891213298e432e5c96c3faf6ac4a987ae92f71c42fa11e22c587354bef55c72",
+    "src/icons.mjs": "ae0ae9a4ada72d26f0e4533c2f9c3f816cb90a7a12a6624b74a461e8e7ebee04",
+    "src/render.mjs": "6b872074e00704a92b7fc1334ba9f01856b15aeddd57f3a22dd415c291216a92",
+    "template/card.css": "0040523398069da5407355198467ea16637a5c7acc608e29f0efc2740d92a3c2",
     "template/card.html": "790488e5d1f6351d390a4eff23bb7a9e89269df03f67a8cfea468679b78ac467"
   }
 }
