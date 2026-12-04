@@ -1,0 +1,71 @@
+# 小爱的乳腺癌治疗之旅 · 六格漫画框架
+
+首版 `xiaoai-workflow-0.1.0`，状态为**可运行的调试框架，版式未视觉定稿**。本模块位于已有ICON工具仓库内，沿用其锁定的真实中文字体、原始Logo与社区双瓣标识。旧康复卡片入口与模板不变。
+
+日常入口：[Notion漫画工作台](https://app.notion.com/p/42c69959c1358142aee0d3fe4babbe15)。助手调用入口：[xiaoai-comic/SKILL.md](../../.agents/skills/xiaoai-comic/SKILL.md)。
+
+## 已固定与可调试
+
+固定：用户指定的完整小爱人物包；最终画风校准图；FG-006方向；ICON原始品牌；完整“向光而行 粉红伙伴社区”落款；文字与图像分离。
+
+可调：六格尺寸、标题/解释/标签区域、字体层级、留白、文字上下位置、画面焦点与图标尺寸。默认是1080×1440设计画布、2倍PNG。字号与新漫画版式为首轮建议，没有继承旧卡片的已确认状态。
+
+`config/layout.v0.1.json` 控制设计；`content.json` 只提供本期文案和素材。换场景不修改人物母版；局部排版位置先用 `bodyPlacement: top|bottom` 和 `focusX/focusY` 调整。更多版式能力以后再扩展，不先造复杂后台。
+
+## 执行
+
+Node.js 24。在仓库根目录安装现有锁定依赖与浏览器：
+
+```bash
+npm ci
+npm run setup:browser
+node comics/xiaoai/cli.mjs plan --input comics/xiaoai/examples/diagnostic.json --output output/xiaoai/plan.json
+node comics/xiaoai/cli.mjs render --input comics/xiaoai/examples/diagnostic.json --output output/xiaoai/diagnostic.png --diagnostic
+node --test comics/xiaoai/tests/*.test.mjs
+```
+
+`plan` 输出六格几何位置、文字预留区与无字绘图Prompt。助手应读取角色skill并实际传入参考图片；路径清单不等于生图工具收到图片。编译结果是起点，不能替代资料核实和视觉构思。
+
+普通内容输入（栏目ID必须匹配，拿错其他栏目的文件会直接报错）：
+
+```json
+{
+  "columnId": "xiaoai-treatment-journey",
+  "schemaVersion": 1,
+  "issue": 1,
+  "title": "本期主标题",
+  "pageArt": "./six-panel-no-text.png",
+  "approvals": {"storyboard": true},
+  "medicalReview": "pending_review",
+  "panels": [
+    {"heading": "短标题", "explanation": "一到两行短解释。", "scene": "具体镜头和场景", "bodyPlacement": "top", "icons": [{"label": "关键概念", "file": "./icon.png"}]}
+  ]
+}
+```
+
+示例中panels展示一格的字段结构，实际必须恰好六项。可以用整页pageArt，或各格单独提供art图片；支持PNG/JPEG/WebP，本地路径相对输入JSON，拒绝直接远程URL。图片已包含图标时，标签可写 `{"label":"关键概念","location":"in-art"}`；程序不声称能自动验证图标含义，仍需实际看图。解释位置为top/bottom，焦点0–100。
+
+```bash
+node comics/xiaoai/cli.mjs preview --input /work/issue/content.json --output /work/issue/comic.html
+node comics/xiaoai/cli.mjs render --input /work/issue/content.json --output /work/issue/comic.png
+# 调试版式时可指定配置，配置随工程包保存
+node comics/xiaoai/cli.mjs render --input /work/issue/content.json --config /work/issue/layout.json --output /work/issue/comic.png
+```
+
+正常模式需要真实底图、已确认示意和正整数期数。`--diagnostic`允许缺画面，但有醒目的工程标记，不能当作正式成品。
+
+结果：PNG、自包含预览HTML、技术报告、`.bundle/`目录。工程包包含实际文案、布局、使用的图像原文件、预览、报告及PNG；把目录压缩后存回Notion。字体嵌入预览，不依赖字体CDN。报告检查文字完整、文字溢出、图片解码和实际字体；不自动缩字删字，不代替医学/视觉审核，失败不覆盖此前PNG。
+
+## 固定品牌与角色
+
+字体按栏目隔离：当前入口只接受小爱的columnId、layout和fontProfile，fonts.mjs只登记本栏目的真实字族与字重。共享字体包不等于共享排版配置；每次独立渲染的CSS与浏览器页面不会改动其他栏目。以后新增字族需在本模块登记并安装锁定资源；未知字体报错，不回退系统字库。不通过修改旧栏目字号或替换共享字体文件满足新栏目要求。
+
+人物包原始文件保存在 `character/`，SHA-256在 `config/character.lock.json`。来自用户指定“ICON人物包-v2（小爱）.zip”，不是重新生成的候选。模卡仅负责结构，最终画风见 `character/assets/style/style-master.png`。
+
+页头Logo与社区标识复用仓库 `assets/brand/`。正文和落款由本地Noto Sans SC排版，数字用Roboto Condensed真实斜体。原始Logo不重绘；社区名称完整且分色。画面中的左胸Logo透视贴合需要单独调试，当前固定页头/页脚组件不能冒充衣服透视合成能力。
+
+## Notion与下一轮
+
+连接配置只保存工作台ID、固定上游地址和版本，不保存密钥。实际Notion读取、上传、附加和取回由助手使用已授权连接器完成；没有自动监听、Webhook或常驻服务。流程与字段映射见 [workflow.md](workflow.md)。
+
+先确认工程样张的文字层级与六格尺寸，再用真实脚本测试无字绘图、人物一致性和预留区。最后调图标与衣服Logo。技术样张通过不等于用户已经确认漫画视觉。
