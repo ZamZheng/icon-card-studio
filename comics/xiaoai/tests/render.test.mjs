@@ -17,6 +17,8 @@ test('六格、品牌位置和画风参考进入明确的构图计划', async ()
   await assert.rejects(comicFonts(wrongFont, '文字'), /字体未登记/);
   const compiled = compilePrompt(c, config);
   assert.equal(compiled.references.length, 3); assert.equal(compiled.plan.panels.length, 6);
+  assert.equal(compiled.plan.panels[4].reserveTop, config.panel.headingHeight);
+  assert.equal(compiled.plan.panels[4].reserveBottom, config.panel.bodyHeight + config.panel.labelHeight);
   assert.match(compiled.prompt, /不绘制任何文字/);
   assert.equal(await verifyCharacter(), 'xiaoai-character-v2');
 });

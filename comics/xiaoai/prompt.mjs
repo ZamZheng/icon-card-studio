@@ -8,6 +8,12 @@ export function compilePrompt(content, config, mode = 'artwork') {
     ['比例：头身、肩臂、服装', 'assets/character/identity-full-body.png']
   ].map(([role, file], i) => ({image: i + 1, role, file: path.join(MODULE, 'character', file)}));
   const plan = layoutPlan(config);
+  for (const [i, panel] of content.panels.entries()) {
+    if (panel.bodyPlacement === 'bottom') {
+      plan.panels[i].reserveTop = config.panel.headingHeight;
+      plan.panels[i].reserveBottom = config.panel.bodyHeight + config.panel.labelHeight;
+    }
+  }
   const scenes = content.panels.map((p, i) => {
     const box = plan.panels[i];
     return `${i + 1}：${p.scene}\n解释任务：${p.explanation}\n构图框：x=${box.x}, y=${box.y}, w=${box.width}, h=${box.height}。标题预留${config.panel.headingHeight}px；解释文字位于${p.bodyPlacement || 'top'}，预留${config.panel.bodyHeight}px；底部标签预留${config.panel.labelHeight}px。\n所需图标：${p.icons.map(icon => icon.label).join('、') || '无'}。`;
