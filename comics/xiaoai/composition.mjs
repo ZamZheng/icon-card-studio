@@ -7,6 +7,8 @@ import {comicFonts} from './fonts.mjs';
 import {verifyCharacter} from './render.mjs';
 import {validateComposition, storyboardDigest, verifyApprovalArtifact, blockText} from './narrative.mjs';
 import {fixedPresentation,applyPresentation} from './presentation.mjs';
+import {composeDiagonalArtwork} from './artwork.mjs';
+import {resolvedBlockBox} from './narrative.mjs';
 
 const rect = b => `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`;
 const typography = r => `font-family:'${r.family}';font-size:${r.size}px;font-weight:${r.weight};font-style:${r.style || 'normal'};line-height:${r.lineHeight}`;
@@ -18,16 +20,17 @@ function speechShape(w, h) {
 export async function renderNarrativeComic({input, output, configFile, previewOnly = false, stage = 'storyboard'}) {
   if (!['storyboard', 'final'].includes(stage)) throw Error('stage应为storyboard或final');
   const inputFile = path.resolve(input), c = await readJson(inputFile), directory = path.dirname(inputFile);
-  const l = await readJson(configFile || path.join(MODULE, 'config/layout.v0.3.json'));
+  const l = await readJson(configFile || path.join(MODULE, 'config/layout.v0.4.json'));
   validateComposition(c, l);
   const approvedPreview=stage==='final'?await verifyApprovalArtifact(c,l,directory):null;
   if (!c.artwork?.file) throw Error('示意也需要真实无字底图，不能输出空白占位漫画');
+  const composed=l.artworkComposition?await composeDiagonalArtwork(c,l,directory):null;
   const art = await imageFile(path.resolve(directory, c.artwork.file));
   const characterVersion = await verifyCharacter();
   const logo = await imageFile(path.join(MODULE, 'character/assets/brand/icon-logo-original.jpg'));
   const presentation=await fixedPresentation(l);
   const signature = await readFile(path.join(ROOT, 'assets/brand/signature.svg'), 'utf8');
-  const tracked = [], assets = [art.absolute, logo.absolute, inputFile,...(presentation?[presentation.logo.absolute]:[]),...(approvedPreview?[approvedPreview]:[])];
+  const tracked = [], assets = [art.absolute, logo.absolute, inputFile,...(composed?[composed.sourcePath]:[]),...(presentation?[presentation.logo.absolute]:[]),...(approvedPreview?[approvedPreview]:[])];
   const field = (id, text, html = esc(text)) => {tracked.push({id, text}); return `<span class="copy" data-field="${id}">${html}</span>`;};
   const words = [c.title, c.summary || '', '向光而行 粉红伙伴社区', ...c.panels.flatMap(p => [p.heading, ...p.blocks.map(blockText)]), '123456'];
   const fonts = await comicFonts(l, words.join(''));
@@ -37,12 +40,12 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   html += `<svg style="position:absolute;left:0;top:0;width:${l.canvas.width}px;height:100px;pointer-events:none" viewBox="0 0 ${l.canvas.width} 100"><path d="M18 87 L55 17 L110 10 L66 87Z M1034 10 L1072 10 L1030 80 L1007 87Z" fill="${l.colors.yellow}"/></svg>`;
   for (const [i, p] of c.panels.entries()) {
     const f = l.panels[i], inset = f.headingInset || 0;
-    html += `<section class="frame" style="${rect([f.x,f.y,f.width,f.height])}"><header class="band heading" style="left:${12+inset}px;width:${f.headingWidth-inset}px;${typography(l.typography.heading)}"><span class="number" style="${typography(l.typography.number)}">${i+1}</span><div class="heading-copy">${field(`heading-${i}`,p.heading)}</div></header>`;
+    html += `<section class="frame" style="${rect([f.x,f.y,f.width,f.height])}"><header class="band heading" style="left:${12+inset}px;top:${l.presentation?.headingTop ?? 1}px;height:${l.presentation?.headingHeight ?? 54}px;width:${f.headingWidth-inset}px;${typography(l.typography.heading)}"><span class="number" style="${typography(l.typography.number)}">${i+1}</span><div class="heading-copy">${field(`heading-${i}`,p.heading)}</div></header>`;
     for (const b of p.blocks) {
-      const [x,y,w,h] = b.box;
+      const [x,y,w,h] = resolvedBlockBox(b,l);
       if (b.leader) html += `<svg class="leader" viewBox="0 0 ${f.width} ${f.height}"><path d="M${x+Math.min(w/3,35)} ${y+h-2} L${b.leader.to[0]} ${b.leader.to[1]}" stroke="white" stroke-width="5"/><path d="M${x+Math.min(w/3,35)} ${y+h-2} L${b.leader.to[0]} ${b.leader.to[1]}" stroke="${l.colors.purple}" stroke-width="3"/><circle cx="${b.leader.to[0]}" cy="${b.leader.to[1]}" r="5" fill="${l.colors.blue}" stroke="white" stroke-width="1.5"/></svg>`;
       const fragments = b.runs.map(r => `<span style="${r.color ? `color:${l.colors[r.color]};` : ''}${r.weight ? `font-weight:${r.weight};` : ''}${r.role ? typography(l.typography[r.role]) : ''}">${esc(r.text)}</span>`).join('');
-      html += `<div class="text-block b-${b.kind}" style="${rect(b.box)};${typography(l.typography[b.role])};text-align:${b.align||'center'};${b.fill?`background:${l.colors[b.fill]};`:''}${b.ink?`color:${l.colors[b.ink]};`:''}${b.rotate ? `transform:rotate(${b.rotate}deg);` : ''}">${b.kind==='speech'?speechShape(w,h):''}${field(`p${i+1}-${b.id}`,blockText(b),fragments)}</div>`;
+      html += `<div class="text-block b-${b.kind}" style="${rect([x,y,w,h])};${typography(l.typography[b.role])};text-align:${b.align||'center'};${b.fill?`background:${l.colors[b.fill]};`:''}${b.ink?`color:${l.colors[b.ink]};`:''}${b.rotate ? `transform:rotate(${b.rotate}deg);` : ''}">${b.kind==='speech'?speechShape(w,h):''}${field(`p${i+1}-${b.id}`,blockText(b),fragments)}</div>`;
     }
     for (const mark of p.brandMarks || []) html += `<img class="shirt-logo" src="${logo.url}" alt="ICON" style="${rect(mark.box)};transform:rotate(${mark.rotate||0}deg) skewX(${mark.skew||0}deg)">`;
     html += '</section>';
@@ -76,7 +79,8 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
     for(const nodeId of nodes.nodeIds)actualFonts.push(...(await cdp.send('CSS.getPlatformFontsForNode',{nodeId})).fonts);
     if(actualFonts.some(f=>f.glyphCount>0&&!f.isCustomFont))checked.errors.push('检测到系统字体回退');
     report={ok:checked.errors.length===0,exportAllowed:checked.errors.length===0,stage,toolVersion:'xiaoai-0.2.0',columnId:c.columnId,layoutVersion:l.version,fontProfile:l.fontProfile,scriptVersion:c.scriptVersion,boardVersion:c.boardVersion,storyboardDigest:storyboardDigest(c,l),characterVersion,visualApproval:'pending',medicalReview:c.medicalReview||'pending_review',publishReady:false,contentIntegrity:!checked.errors.some(x=>x.startsWith('文字不一致')),errors:checked.errors,dimensions:{width:l.canvas.width*l.canvas.scale,height:l.canvas.height*l.canvas.scale},actualFonts:[...new Map(actualFonts.map(f=>[f.postScriptName,f])).values()],artworkSha256:art.sha256,requestedTypography:l.typography};
-    report.toolVersion='xiaoai-0.3.0';report.headingWidths=headingWidths;
+    report.toolVersion=l.artworkComposition?'xiaoai-0.4.1':'xiaoai-0.3.0';report.headingWidths=headingWidths;
+    if(l.artworkComposition)report.artworkComposition=l.artworkComposition;
     report.storyboardApproval=stage==='final'?'confirmed':'pending';
     if(presentation)report.whiteLogo={version:presentation.brand.version,sha256:presentation.logo.sha256,viewBox:presentation.brand.whiteLogo.viewBox};
     if(report.ok&&!previewOnly)png=await page.locator('#page').screenshot({type:'png'});
@@ -88,6 +92,7 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   const bundle=stem+'.bundle';await mkdir(path.join(bundle,'assets'),{recursive:true});
   const artName=art.sha256+path.extname(art.absolute).toLowerCase();await copyFile(art.absolute,path.join(bundle,'assets',artName));
   const archived=structuredClone(c);archived.artwork.file='./assets/'+artName;
+  if(composed){const source=await imageFile(composed.sourcePath);const name=source.sha256+path.extname(source.absolute).toLowerCase();await copyFile(source.absolute,path.join(bundle,'assets',name));archived.artwork.sourceFile='./assets/'+name;}
   if(png && stage==='storyboard') archived.storyboardPreview={file:'comic.png',sha256:sha256(png)};
   if(approvedPreview){await copyFile(approvedPreview,path.join(bundle,'approved-storyboard.png'));archived.storyboardPreview.file='./approved-storyboard.png';}
   await writeFile(path.join(bundle,'content.json'),JSON.stringify(archived,null,2)+'\n');await writeFile(path.join(bundle,'layout.json'),JSON.stringify(l,null,2)+'\n');
