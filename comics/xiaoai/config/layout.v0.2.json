@@ -1,0 +1,30 @@
+{
+  "columnId": "xiaoai-treatment-journey", "fontProfile": "xiaoai-fonts-0.1.0",
+  "version": "xiaoai-layout-0.2.0", "status": "storyboard-candidate",
+  "canvas": {"width": 1080, "height": 1512, "scale": 2},
+  "header": {"x": 18, "y": 9, "width": 1044, "height": 78},
+  "panels": [
+    {"x": 8, "y": 98, "width": 552, "height": 422, "headingWidth": 484},
+    {"x": 530, "y": 98, "width": 542, "height": 422, "headingWidth": 414, "headingInset": 40},
+    {"x": 8, "y": 528, "width": 552, "height": 354, "headingWidth": 416},
+    {"x": 530, "y": 528, "width": 542, "height": 354, "headingWidth": 508, "headingInset": 20},
+    {"x": 8, "y": 890, "width": 552, "height": 404, "headingWidth": 522},
+    {"x": 530, "y": 890, "width": 542, "height": 404, "headingWidth": 514, "headingInset": 30}
+  ],
+  "summary": {"x": 8, "y": 1304, "width": 1064, "height": 108},
+  "signature": {"x": 260, "y": 1431, "width": 640, "height": 64},
+  "typography": {
+    "title": {"family": "Noto Sans SC", "weight": 900, "size": 51, "lineHeight": 1.16},
+    "heading": {"family": "Noto Sans SC", "weight": 900, "size": 30, "lineHeight": 1.2},
+    "caption": {"family": "Noto Sans SC", "weight": 900, "size": 29, "lineHeight": 1.22},
+    "speech": {"family": "Noto Sans SC", "weight": 900, "size": 39, "lineHeight": 1.22},
+    "tag": {"family": "Noto Sans SC", "weight": 700, "size": 23, "lineHeight": 1.2},
+    "prop": {"family": "Noto Sans SC", "weight": 900, "size": 28, "lineHeight": 1.2},
+    "callout": {"family": "Noto Sans SC", "weight": 900, "size": 32, "lineHeight": 1.35},
+    "small": {"family": "Noto Sans SC", "weight": 700, "size": 20, "lineHeight": 1.25},
+    "summary": {"family": "Noto Sans SC", "weight": 900, "size": 36, "lineHeight": 1.2},
+    "signature": {"family": "Noto Sans SC", "weight": 700, "size": 29, "lineHeight": 1.3},
+    "number": {"family": "Roboto Condensed", "weight": 700, "style": "italic", "size": 48, "lineHeight": 1}
+  },
+  "colors": {"navy": "#04274b", "blue": "#0069ba", "purple": "#761299", "green": "#137e35", "yellow": "#ffcf00", "paper": "#fffdf4", "white": "#ffffff", "black": "#111111", "communityPink": "#ef3c94"}
+}
