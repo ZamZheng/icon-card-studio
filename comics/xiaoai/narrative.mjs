@@ -66,7 +66,7 @@ export function validateComposition(c, l) {
 export function storyboardDigest(c, l) {
   const canonical = {
     columnId: c.columnId, issue: c.issue, title: c.title, scriptVersion: c.scriptVersion, boardVersion: c.boardVersion,
-    summary: c.summary || '', panels: c.panels.map(({heading, scene, intent, wardrobe, blocks}) => ({heading, scene, intent, wardrobe, blocks})),
+    summary: c.summary || '', panels: c.panels.map(({heading, scene, intent, wardrobe, blocks, brandMarks}) => ({heading, scene, intent, wardrobe, blocks, brandMarks})),
     layout: l, references: c.references || []
   };
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');

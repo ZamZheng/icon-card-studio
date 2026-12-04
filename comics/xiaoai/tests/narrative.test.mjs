@@ -29,6 +29,7 @@ test('正式绘图与排版需确认当前稿，旧版本、空证据和改动�
   c.confirmation={status:'confirmed',by:'user',evidence:'自动测试夹具：确认这一版',scriptVersion:'S1',boardVersion:'B1',digest:storyboardDigest(c,l),previewSha256:hash};
   assert.equal(requireStoryboardConfirmation(c,l),true);assert.equal(await verifyApprovalArtifact(c,l,dir),file);
   const edited=structuredClone(c);edited.panels[0].blocks[0].runs[0].text='已改变';assert.throws(()=>requireStoryboardConfirmation(edited,l),/确认已失效/);
+  const brand=structuredClone(c);brand.panels[5].brandMarks=[{box:[10,100,40,15]}];assert.throws(()=>requireStoryboardConfirmation(brand,l),/确认已失效/);
   const changed=structuredClone(l);changed.typography.heading.size+=1;assert.throws(()=>requireStoryboardConfirmation(c,changed),/确认已失效/);
   const noEvidence=structuredClone(c);noEvidence.confirmation.evidence='';assert.throws(()=>requireStoryboardConfirmation(noEvidence,l),/明确确认/);
   await writeFile(file,'changed draft');await assert.rejects(verifyApprovalArtifact(c,l,dir),/文件已改变/);
