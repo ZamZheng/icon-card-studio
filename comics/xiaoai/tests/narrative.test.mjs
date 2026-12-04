@@ -40,13 +40,18 @@ test('真实浏览器渲染漫画组件，输出可复现，未确认及溢出�
  try{
   const browser=await chromium.launch({headless:true});
   try{const page=await browser.newPage({viewport:{width:1080,height:1512}});await page.setContent('<body style="margin:0;background:#b8e4f6"></body>');await page.screenshot({path:path.join(dir,'art.png')});}finally{await browser.close();}
-  const c=content(),input=path.join(dir,'content.json'),output=path.join(dir,'comic.png');await writeFile(input,JSON.stringify(c));
+  const c=content(),input=path.join(dir,'content.json'),output=path.join(dir,'comic.png');c.panels[0].heading='短标题';c.panels[1].heading='更长的漫画标题';await writeFile(input,JSON.stringify(c));
   const r=await renderComic({input,output,stage:'storyboard'});assert.equal(r.report.ok,true);assert.equal(r.report.publishReady,false);
   assert.ok(r.report.actualFonts.every(f=>f.isCustomFont||f.glyphCount===0));
+  assert.ok(r.report.headingWidths[1].bandWidth>r.report.headingWidths[0].bandWidth);
+  assert.equal(r.report.whiteLogo.sha256,'19e4fe62416493dac4591570039773b15240345f1f6a55ba16a73bda459000f9');
+  const html=await readFile(r.preview,'utf8');assert.match(html,/viewBox="0 0 1086 490"/);assert.doesNotMatch(html,/filter id="logo-knockout"/);
   const before=await readFile(output);assert.equal(before.readUInt32BE(16),2160);assert.equal(before.readUInt32BE(20),3024);
   await assert.rejects(renderComic({input,output,stage:'final'}),/明确确认/);assert.deepEqual(await readFile(output),before);
   const long=structuredClone(c);long.panels[0].blocks[0].runs=[{text:'过长文字'.repeat(100)}];await writeFile(input,JSON.stringify(long));
   await assert.rejects(renderComic({input,output,stage:'storyboard'}),/文字溢出/);assert.deepEqual(await readFile(output),before);
+  const longHeading=structuredClone(c);longHeading.panels[0].heading='很长的标题'.repeat(20);await writeFile(input,JSON.stringify(longHeading));
+  await assert.rejects(renderComic({input,output,stage:'storyboard'}),/标题过长/);assert.deepEqual(await readFile(output),before);
   const copied=path.join(dir,'copied');await cp(r.bundle,copied,{recursive:true});await rm(path.join(dir,'art.png'));
   const second=await renderComic({input:path.join(copied,'content.json'),configFile:path.join(copied,'layout.json'),output:path.join(dir,'again.png'),stage:'storyboard'});
   assert.equal(second.report.ok,true);assert.deepEqual(await readFile(second.output),before);

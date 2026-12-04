@@ -68,6 +68,6 @@ export function layoutPlan(config) {
 export async function loadInput(file, configFile) {
   const absolute = path.resolve(file);
   const content = validateContent(await readJson(absolute));
-  const config = await readJson(configFile || path.join(MODULE, content.schemaVersion===2 ? 'config/layout.v0.2.json' : 'config/layout.v0.1.json'));
+  const config = await readJson(configFile || path.join(MODULE, content.schemaVersion===2 ? 'config/layout.v0.3.json' : 'config/layout.v0.1.json'));
   return {content, config:content.schemaVersion===2?validateNarrativeLayout(config):validateLayout(config), directory: path.dirname(absolute), inputFile: absolute};
 }

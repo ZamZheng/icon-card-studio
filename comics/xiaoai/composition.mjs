@@ -6,6 +6,7 @@ import {MODULE, readJson} from './content.mjs';
 import {comicFonts} from './fonts.mjs';
 import {verifyCharacter} from './render.mjs';
 import {validateComposition, storyboardDigest, verifyApprovalArtifact, blockText} from './narrative.mjs';
+import {fixedPresentation,applyPresentation} from './presentation.mjs';
 
 const rect = b => `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`;
 const typography = r => `font-family:'${r.family}';font-size:${r.size}px;font-weight:${r.weight};font-style:${r.style || 'normal'};line-height:${r.lineHeight}`;
@@ -17,15 +18,16 @@ function speechShape(w, h) {
 export async function renderNarrativeComic({input, output, configFile, previewOnly = false, stage = 'storyboard'}) {
   if (!['storyboard', 'final'].includes(stage)) throw Error('stage应为storyboard或final');
   const inputFile = path.resolve(input), c = await readJson(inputFile), directory = path.dirname(inputFile);
-  const l = await readJson(configFile || path.join(MODULE, 'config/layout.v0.2.json'));
+  const l = await readJson(configFile || path.join(MODULE, 'config/layout.v0.3.json'));
   validateComposition(c, l);
   const approvedPreview=stage==='final'?await verifyApprovalArtifact(c,l,directory):null;
   if (!c.artwork?.file) throw Error('示意也需要真实无字底图，不能输出空白占位漫画');
   const art = await imageFile(path.resolve(directory, c.artwork.file));
   const characterVersion = await verifyCharacter();
   const logo = await imageFile(path.join(MODULE, 'character/assets/brand/icon-logo-original.jpg'));
+  const presentation=await fixedPresentation(l);
   const signature = await readFile(path.join(ROOT, 'assets/brand/signature.svg'), 'utf8');
-  const tracked = [], assets = [art.absolute, logo.absolute, inputFile,...(approvedPreview?[approvedPreview]:[])];
+  const tracked = [], assets = [art.absolute, logo.absolute, inputFile,...(presentation?[presentation.logo.absolute]:[]),...(approvedPreview?[approvedPreview]:[])];
   const field = (id, text, html = esc(text)) => {tracked.push({id, text}); return `<span class="copy" data-field="${id}">${html}</span>`;};
   const words = [c.title, c.summary || '', '向光而行 粉红伙伴社区', ...c.panels.flatMap(p => [p.heading, ...p.blocks.map(blockText)]), '123456'];
   const fonts = await comicFonts(l, words.join(''));
@@ -54,11 +56,13 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   const target = await checkDestination(output, assets), stem = target.replace(/\.(png|html)$/i,'');
   const preview = stem+'.preview.html', reportFile=stem+'.report.json';
   for (const f of [preview,reportFile]) await checkDestination(f,assets);
-  await atomicWrite(preview,html);
   const browser = await chromium.launch({headless:true}); let report,png;
   try {
     const page = await browser.newPage({viewport:{width:l.canvas.width,height:l.canvas.height},deviceScaleFactor:l.canvas.scale});
     await page.route('**/*',r=>r.abort()); await page.setContent(html,{waitUntil:'load'}); await page.evaluate(()=>document.fonts.ready);
+    const headingWidths=await applyPresentation(page,l,presentation);
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.decode()));});
+    await atomicWrite(preview,await page.content());
     const checked = await page.evaluate(expected=>{
       const errors=[];
       for(const {id,text} of expected){const e=document.querySelector(`[data-field="${id}"]`);if(!e||e.textContent!==text){errors.push('文字不一致：'+id);continue;}const range=document.createRange();range.selectNodeContents(e);const r=range.getBoundingClientRect(), p=(e.closest('.text-block,.band,.summary')||e.parentElement).getBoundingClientRect();if(r.left<p.left-2||r.right>p.right+2||r.top<p.top-2||r.bottom>p.bottom+2)errors.push('文字溢出：'+id);}
@@ -72,6 +76,9 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
     for(const nodeId of nodes.nodeIds)actualFonts.push(...(await cdp.send('CSS.getPlatformFontsForNode',{nodeId})).fonts);
     if(actualFonts.some(f=>f.glyphCount>0&&!f.isCustomFont))checked.errors.push('检测到系统字体回退');
     report={ok:checked.errors.length===0,exportAllowed:checked.errors.length===0,stage,toolVersion:'xiaoai-0.2.0',columnId:c.columnId,layoutVersion:l.version,fontProfile:l.fontProfile,scriptVersion:c.scriptVersion,boardVersion:c.boardVersion,storyboardDigest:storyboardDigest(c,l),characterVersion,visualApproval:'pending',medicalReview:c.medicalReview||'pending_review',publishReady:false,contentIntegrity:!checked.errors.some(x=>x.startsWith('文字不一致')),errors:checked.errors,dimensions:{width:l.canvas.width*l.canvas.scale,height:l.canvas.height*l.canvas.scale},actualFonts:[...new Map(actualFonts.map(f=>[f.postScriptName,f])).values()],artworkSha256:art.sha256,requestedTypography:l.typography};
+    report.toolVersion='xiaoai-0.3.0';report.headingWidths=headingWidths;
+    report.storyboardApproval=stage==='final'?'confirmed':'pending';
+    if(presentation)report.whiteLogo={version:presentation.brand.version,sha256:presentation.logo.sha256,viewBox:presentation.brand.whiteLogo.viewBox};
     if(report.ok&&!previewOnly)png=await page.locator('#page').screenshot({type:'png'});
     if(png && stage==='storyboard') report.previewSha256=sha256(png);
   } finally {await browser.close();}

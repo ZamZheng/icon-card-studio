@@ -5,7 +5,7 @@ description: 从 Notion 中“小爱的乳腺癌治疗之旅”制作记录整�
 
 # 小爱漫画制作
 
-以仓库根目录为路径起点，先读 `comics/xiaoai/narrative-workflow.md` 与 `comics/xiaoai/character/SKILL.md`；当前连接配置在 `comics/xiaoai/config/integrations.json`。当前采用 schemaVersion 2 / layout.v0.2.json，旧诊断样张不是用户确认母版。
+以仓库根目录为路径起点，先读 `comics/xiaoai/narrative-workflow.md`、`comics/xiaoai/approved-presentation.md` 与 `comics/xiaoai/character/SKILL.md`；当前连接配置在 `comics/xiaoai/config/integrations.json`。当前采用 schemaVersion 2 / layout.v0.3.json，旧诊断样张不是用户确认母版。
 
 ## 工作入口
 
@@ -29,6 +29,8 @@ description: 从 Notion 中“小爱的乳腺癌治疗之旅”制作记录整�
 - 五官和身材由 identity-bust.png / identity-full-body.png 固定；黑色齐下巴侧分短发、纤细肩臂、白色无袖上衣、深灰裤、黑平底鞋、自身左腕黑腕带。
 - 画风由最终style-master.png固定；几何概括、成组光影、有方向的干刷纸感。旧模卡较圆润的渲染不覆盖它。
 - 模卡仅补充角度、表情与动作；不强制每格出现小爱，不给医生套同一张脸。
-- ICON与社区标识由渲染器复用原资产，放在确认后的品牌区域；服装Logo可独立透视合成，但仍须目视核对遮挡与自身左胸位置，不声称页脚渲染解决了服装贴合。
+- 白背心左前胸ICON是人物服装的一部分，须随人物一起绘制，实际传入原始彩标并核对透视和遮挡；背向、被遮挡或临床换装时不强行贴标。v0.3拒绝浮动的服装品牌覆盖层。页底白标固定复用用户原始白标的ICON/CANCER CENTRE组合，按brand.v1.json校验原文件，不用彩标转白或让模型重画。
+
+用户明确批准现有B4底图并要求继续排版时，沿用已批准底图进行正式渲染，无需为满足阶段名称再次重绘；原本仅有低精度示意时仍须正式绘图。确认不等于医学审核通过或自动发布。
 
 工具是助手操作的连接器＋CLI，不是常驻服务。没有Notion按钮监听或自动触发。若某个连接器、图像工具或附件步骤不可用，如实保留当前阶段，继续完成独立部分，不声称自动化已经上线。
