@@ -1,7 +1,9 @@
 import path from 'node:path';
 import {MODULE, layoutPlan} from './content.mjs';
+import {compileNarrativePrompt} from './narrative.mjs';
 
 export function compilePrompt(content, config, mode = 'artwork') {
+  if (content.schemaVersion===2) return compileNarrativePrompt(content,config,mode==='final'?'final':'storyboard');
   const refs = [
     ['最终画风：块面、明暗、笔触', 'assets/style/style-master.png'],
     ['身份：五官和发型', 'assets/character/identity-bust.png'],

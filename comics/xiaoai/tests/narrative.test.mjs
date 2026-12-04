@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,writeFile,mkdtemp,rm,cp} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import os from 'node:os';
+import path from 'node:path';
+import {chromium} from 'playwright';
+import {MODULE,readJson} from '../content.mjs';
+import {validateComposition,storyboardDigest,requireStoryboardConfirmation,verifyApprovalArtifact,compileNarrativePrompt} from '../narrative.mjs';
+import {renderComic} from '../render.mjs';
+
+const layout=()=>readJson(path.join(MODULE,'config/layout.v0.2.json'));
+function content(){return {columnId:'xiaoai-treatment-journey',schemaVersion:2,issue:99,title:'漫画组件工程测试',scriptVersion:'S1',boardVersion:'B1',artwork:{file:'art.png'},summary:'保持画面清楚\n文字服务叙事',confirmation:{status:'pending'},panels:Array.from({length:6},(_,i)=>({heading:`第${i+1}格故事`,scene:'同一人物在具体场景中表达一个观点',intent:'一个解释任务',blocks:i===0?[{id:'caption',kind:'caption',box:[20,70,450,50],role:'caption',runs:[{text:'关键条件'},{text:'需要保留',color:'purple'}]}]:i===1?[{id:'question',kind:'speech',box:[210,70,280,210],role:'speech',runs:[{text:'这是什么意思？'}]}]:i===3?[{id:'report',kind:'prop',box:[320,140,190,50],role:'prop',runs:[{text:'报告项目'}]}]:i===5?[{id:'decision',kind:'callout',box:[270,110,263,241],role:'callout',runs:[{text:'结合具体情况\n'},{text:'由医生判断',color:'green'}]}]:[]}))};}
+
+test('漫画组件按画面选择，允许没有统一旁白和标签，区域与角色严格校验',async()=>{
+ const c=content(),l=await layout();assert.equal(validateComposition(c,l),true);
+ const p=compileNarrativePrompt(c,l,'storyboard');assert.equal(p.plan.length,6);assert.equal(p.stage,'storyboard');
+ assert.equal(p.plan[2].textAreas.length,0);
+ const bad=structuredClone(c);bad.panels[0].blocks[0].box[2]=999;assert.throws(()=>validateComposition(bad,l),/越界/);
+ const font=structuredClone(c);font.panels[0].blocks[0].role='invented';assert.throws(()=>validateComposition(font,l),/字体角色/);
+});
+test('正式绘图与排版需确认当前稿，旧版本、空证据和改动后的示意文件均拒绝',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'xiaoai-gate-'));
+ try{
+  const c=content(),l=await layout();assert.throws(()=>compileNarrativePrompt(c,l,'final'),/明确确认/);
+  const file=path.join(dir,'approved.png'),bytes=Buffer.from('synthetic approval artifact for test only');await writeFile(file,bytes);
+  const hash=createHash('sha256').update(bytes).digest('hex');
+  c.storyboardPreview={file:'approved.png',sha256:hash};
+  c.confirmation={status:'confirmed',by:'user',evidence:'自动测试夹具：确认这一版',scriptVersion:'S1',boardVersion:'B1',digest:storyboardDigest(c,l),previewSha256:hash};
+  assert.equal(requireStoryboardConfirmation(c,l),true);assert.equal(await verifyApprovalArtifact(c,l,dir),file);
+  const edited=structuredClone(c);edited.panels[0].blocks[0].runs[0].text='已改变';assert.throws(()=>requireStoryboardConfirmation(edited,l),/确认已失效/);
+  const changed=structuredClone(l);changed.typography.heading.size+=1;assert.throws(()=>requireStoryboardConfirmation(c,changed),/确认已失效/);
+  const noEvidence=structuredClone(c);noEvidence.confirmation.evidence='';assert.throws(()=>requireStoryboardConfirmation(noEvidence,l),/明确确认/);
+  await writeFile(file,'changed draft');await assert.rejects(verifyApprovalArtifact(c,l,dir),/文件已改变/);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('真实浏览器渲染漫画组件，输出可复现，未确认及溢出不能覆盖PNG',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'xiaoai-narrative-'));
+ try{
+  const browser=await chromium.launch({headless:true});
+  try{const page=await browser.newPage({viewport:{width:1080,height:1512}});await page.setContent('<body style="margin:0;background:#b8e4f6"></body>');await page.screenshot({path:path.join(dir,'art.png')});}finally{await browser.close();}
+  const c=content(),input=path.join(dir,'content.json'),output=path.join(dir,'comic.png');await writeFile(input,JSON.stringify(c));
+  const r=await renderComic({input,output,stage:'storyboard'});assert.equal(r.report.ok,true);assert.equal(r.report.publishReady,false);
+  assert.ok(r.report.actualFonts.every(f=>f.isCustomFont||f.glyphCount===0));
+  const before=await readFile(output);assert.equal(before.readUInt32BE(16),2160);assert.equal(before.readUInt32BE(20),3024);
+  await assert.rejects(renderComic({input,output,stage:'final'}),/明确确认/);assert.deepEqual(await readFile(output),before);
+  const long=structuredClone(c);long.panels[0].blocks[0].runs=[{text:'过长文字'.repeat(100)}];await writeFile(input,JSON.stringify(long));
+  await assert.rejects(renderComic({input,output,stage:'storyboard'}),/文字溢出/);assert.deepEqual(await readFile(output),before);
+  const copied=path.join(dir,'copied');await cp(r.bundle,copied,{recursive:true});await rm(path.join(dir,'art.png'));
+  const second=await renderComic({input:path.join(copied,'content.json'),configFile:path.join(copied,'layout.json'),output:path.join(dir,'again.png'),stage:'storyboard'});
+  assert.equal(second.report.ok,true);assert.deepEqual(await readFile(second.output),before);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

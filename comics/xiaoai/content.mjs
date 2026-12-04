@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {validateNarrativeContent, validateNarrativeLayout} from './narrative.mjs';
 
 export const MODULE = fileURLToPath(new URL('./', import.meta.url));
 export const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -9,6 +10,7 @@ const string = (value, name) => {
   return value;
 };
 export function validateContent(value) {
+  if (value?.schemaVersion === 2) return validateNarrativeContent(value);
   if (value?.columnId !== 'xiaoai-treatment-journey') throw Error('栏目不匹配：小爱工具只接受xiaoai-treatment-journey输入');
   if (!value || value.schemaVersion !== 1) throw Error('schemaVersion必须为1');
   if (!Number.isInteger(value.issue) || value.issue < 0) throw Error('期数必须为非负整数，0仅用于调试');
@@ -65,5 +67,7 @@ export function layoutPlan(config) {
 }
 export async function loadInput(file, configFile) {
   const absolute = path.resolve(file);
-  return {content: validateContent(await readJson(absolute)), config: validateLayout(await readJson(configFile || path.join(MODULE, 'config/layout.v0.1.json'))), directory: path.dirname(absolute), inputFile: absolute};
+  const content = validateContent(await readJson(absolute));
+  const config = await readJson(configFile || path.join(MODULE, content.schemaVersion===2 ? 'config/layout.v0.2.json' : 'config/layout.v0.1.json'));
+  return {content, config:content.schemaVersion===2?validateNarrativeLayout(config):validateLayout(config), directory: path.dirname(absolute), inputFile: absolute};
 }

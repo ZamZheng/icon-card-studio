@@ -15,7 +15,11 @@ export async function verifyCharacter() {
   return lock.version;
 }
 
-export async function renderComic({input, output, configFile, diagnostic = false, previewOnly = false}) {
+export async function renderComic({input, output, configFile, diagnostic = false, previewOnly = false, stage = 'storyboard'}) {
+  if ((await readJson(path.resolve(input))).schemaVersion===2) {
+    const {renderNarrativeComic}=await import('./composition.mjs');
+    return renderNarrativeComic({input,output,configFile,previewOnly,stage});
+  }
   const {content, config, directory, inputFile} = await loadInput(input, configFile);
   const characterVersion = await verifyCharacter();
   const plan = layoutPlan(config), images = [], missing = [], protectedFiles = [inputFile];

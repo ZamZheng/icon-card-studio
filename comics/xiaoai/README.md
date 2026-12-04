@@ -1,5 +1,7 @@
 # 小爱的乳腺癌治疗之旅 · 六格漫画框架
 
+当前采用 **v0.2 漫画构图与文字组件**。先读 [当前工作流](narrative-workflow.md)，使用 `schemaVersion: 2` 和 `config/layout.v0.2.json`。新增对话框、引线标签、报告道具文字、关键词着色和整页场景底图；文字位置随叙事安排，保留固定字体与品牌。正式计划与导出均检查本期明确确认及对应示意文件。以下为保留兼容的 v0.1 工程诊断说明，不是当前视觉标准。
+
 首版 `xiaoai-workflow-0.1.0`，状态为**可运行的调试框架，版式未视觉定稿**。本模块位于已有ICON工具仓库内，沿用其锁定的真实中文字体、原始Logo与社区双瓣标识。旧康复卡片入口与模板不变。
 
 日常入口：[Notion漫画工作台](https://app.notion.com/p/42c69959c1358142aee0d3fe4babbe15)。助手调用入口：[xiaoai-comic/SKILL.md](../../.agents/skills/xiaoai-comic/SKILL.md)。
