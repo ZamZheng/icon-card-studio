@@ -84,6 +84,7 @@ export function validateNarrativeLayout(l) {
     if (l.presentation.headerTitleSingleLine) {
       const r=l.header?.ribbon;
       if (!r || ![r.slant,r.leftWidth,r.rightWidth,r.titleInset].every(finite) || r.slant<=0 || r.leftWidth<=0 || r.rightWidth<=0 || r.titleInset<100 || r.titleInset*2>=l.header.width || r.slant+r.leftWidth>=r.titleInset || r.rightWidth+r.slant>=r.titleInset) throw Error('单行页头的固定背景和黄色边条设置不合法');
+      if (r.accentStyle !== undefined && !['symmetric','asymmetric'].includes(r.accentStyle)) throw Error('页头黄色边条形状设置不合法');
       if (l.presentation.numberYellowFromPalette!==true || l.colors.yellow.toLowerCase()!=='#ffcf00') throw Error('新版序号栏必须使用锁定的ICON黄色#ffcf00');
     }
   }
