@@ -2,6 +2,8 @@
 
 新一期使用 `schemaVersion: 2` 和默认配置 [`config/layout.v0.4.json`](config/layout.v0.4.json)（版式 v0.4.1）。从仓库根目录调用 `comics/xiaoai/cli.mjs`。已完成的旧工程应显式传入原版布局，以保持原有结果。
 
+生成新背景图前读[成品风格母版规范](finished-page-style-master.md)，实际传入[成品风格母版](character/assets/style/finished-page-style-master.v1.png)校准清透色调、人物与场景质感、斜切分镜和文字区位。母版只提供视觉标准；每期故事、医学内容和文案必须来自当期脚本。
+
 ## 默认排版
 
 | 项目 | v0.4.1 设置 |

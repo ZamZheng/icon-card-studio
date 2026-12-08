@@ -113,13 +113,16 @@ export function compileNarrativePrompt(c, l, stage = 'storyboard') {
   validateComposition(c, l);
   if (stage === 'final') requireStoryboardConfirmation(c, l);
   const plan = l.panels.map((frame, i) => ({number: i + 1, ...frame, textAreas: c.panels[i].blocks.map(b => ({id: b.id, kind: b.kind, box: resolvedBlockBox(b,l)}))}));
+  const finishedPageStyleMaster = {role: '成品风格母版：仅校准色调、画风质感、人物跨格一致性和版式区位；不得复制医学或故事内容', file: 'comics/xiaoai/character/assets/style/finished-page-style-master.v1.png'};
+  const references = [...(c.references || [])];
+  if (!references.some(ref => ref.file === finishedPageStyleMaster.file)) references.push(finishedPageStyleMaster);
   const prompt = `用途：小爱乳腺癌科普漫画${stage === 'final' ? '正式无字绘图' : '完整六格示意的无字绘图层'}。\n` +
-    '必须实际向图像工具传入references列出的参考图，按职责使用。人物身份与体型依据固定胸像和全身；本期效果参照管单页构图、干净色块和文字留白，不复制其中的字和故事之外元素。\n' +
+    '必须实际向图像工具传入references列出的参考图，按职责使用。人物身份与体型依据固定胸像和全身；成品风格母版只校准清透色调、几何质感、人物跨格一致性及文字安全区，不复制其中的故事、场景、医学示意、道具或字。\n' +
     '风格为Stylized Cinematic Action-Comedy Character的本栏目女性版本；干练形体与成组光影。不要因画风强化骨相、加粗肩臂、放大头部；不引入原画廊的壮硕胡子男性、动物或车辆。临床病号服与日常服按各格场景区分，身份不变。\n' +
-    '画风：清楚的几何大块面、简约轮廓、成组硬边明暗，细微受控笔触，色块干净均匀。配色沉稳但明亮，户外为清朗有希望的日光与浅蔚蓝天空；不要阴郁灰蓝、荧光蓝绿或软糯圆润3D效果。\n' +
+    '画风：清楚的几何大块面、简约轮廓、成组硬边明暗，细微受控笔触，色块干净均匀。配色沉稳但明亮；蓝色背景和景物应像成品风格母版第6格一样清透、洁净，不带粉紫灰或昏黄全局滤镜。保留自然温暖肤色及必要的粉色组织和黄色医学示意；不要阴郁灰蓝、荧光蓝绿或软糯圆润3D效果。\n' +
     '白色日常背心的ICON是固定服装的一部分：左前胸可见时随人物一起绘制，实际传入彩色原始Logo，匹配衣料透视、光照和遮挡；不漏标、不浮在身体外、不盖在背面或皮肤。临床服装按场景，不强迫加同款Logo。\n' +
     '画面承载解释：对照图、对白留白、场景道具和局部放大图随当格任务安排。不要生成统一的正文栏和底部图标带。除固定背心Logo外，所有文字、标题条、对白外框与固定页脚由后期组件合成；保留完整场景和医学示意，不画伪字或额外品牌。\n' +
     `设计画幅${l.canvas.width}×${l.canvas.height}；按以下分镜及文字安全区绘制，不把人物面部和关键图示放入文字区域。\n\n` +
     c.panels.map((p, i) => `${i + 1}｜${p.heading}\n解释任务：${p.intent}\n具体画面：${p.scene}\n本格服装：${p.wardrobe || '按人物默认设定'}\n文字容器与区域（仅留白，不绘字）：${JSON.stringify(plan[i].textAreas)}`).join('\n\n');
-  return {stage, digest: storyboardDigest(c, l), references: c.references || [], plan, prompt};
+  return {stage, digest: storyboardDigest(c, l), references, plan, prompt};
 }
