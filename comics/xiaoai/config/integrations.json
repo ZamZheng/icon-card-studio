@@ -1,0 +1,17 @@
+{
+  "version": "xiaoai-workflow-0.1.0",
+  "mode": "assistant-operated-connectors",
+  "repository": "ZamZheng/icon-card-studio",
+  "branch": "codex/xiaoai-comic-workflow",
+  "notion": {
+    "homePageId": "42c69959-c135-8142-aee0-d3fe4babbe15",
+    "databaseId": "42c69959-c135-8148-bd4b-ec1f2d09b326",
+    "dataSourceUrl": "collection://42c69959-c135-81dc-89a2-000b69b89d75"
+  },
+  "upstream": {
+    "orange": {"url": "https://github.com/orange2ai/orange-line-illustration/blob/f7e1f8444c1832e38ab92bca03d314560fc4fb98/SKILL.md", "role": "visual-explanation-method-only"},
+    "handraw": {"url": "https://github.com/yang0/handraw-style/blob/12f4e489b4e4d425c62d601921e815b9d0f45b23/skills/handdraw-style-prompter/SKILL.md", "index": "https://github.com/yang0/handraw-style/blob/12f4e489b4e4d425c62d601921e815b9d0f45b23/skills/handdraw-style-prompter/references/styles.json", "style": "FG-006", "name": "Stylized Cinematic Action-Comedy Character"}
+  },
+  "automaticTrigger": false,
+  "containsCredentials": false
+}

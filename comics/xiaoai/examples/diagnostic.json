@@ -1,0 +1,17 @@
+{
+  "columnId": "xiaoai-treatment-journey",
+  "schemaVersion": 1,
+  "issue": 0,
+  "title": "六格漫画排版｜工程调试样张",
+  "medicalReview": "pending_review",
+  "approvals": {"storyboard": false},
+  "footerNote": "此页用于核对字体、留白和品牌位置，非正式漫画。",
+  "panels": [
+    {"heading": "确定本期问题", "explanation": "从一个问题开始，整理完整资料。", "scene": "小爱面对本期需要解释的问题，保留标题和短解释区域。", "icons": [{"label": "选题"}, {"label": "原始资料"}]},
+    {"heading": "梳理叙事脚本", "explanation": "每格一个解释任务，文字简短清楚。", "scene": "小爱在桌前整理六张叙事卡片，说明前后因果。", "icons": [{"label": "脚本"}, {"label": "因果"}]},
+    {"heading": "安排六格分镜", "explanation": "先核对镜头、主体、图示与标签。", "scene": "用远景、近景与示意图安排六格故事，不把所有格画成同一姿势。", "icons": [{"label": "分镜"}, {"label": "示意图"}]},
+    {"heading": "生成无字画面", "explanation": "固定人物和画风，给文字留出空间。", "scene": "小爱在自然场景中讲解，人物外形和画风遵循母版。", "icons": [{"label": "角色"}, {"label": "画风"}]},
+    {"heading": "文字独立渲染", "explanation": "字体、字号、标识由排版工具处理。", "scene": "画面表现图像与文字分别处理后组合，避免生成器直接绘制正文。", "bodyPlacement": "bottom", "icons": [{"label": "文字"}, {"label": "品牌"}]},
+    {"heading": "成图写回工作台", "explanation": "记录确认结果，保存本期成图与素材。", "scene": "小爱查看已完成的工作台记录，气氛清楚、温和。", "icons": [{"label": "确认"}, {"label": "归档"}]}
+  ]
+}

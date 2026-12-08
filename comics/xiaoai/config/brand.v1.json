@@ -1,0 +1,11 @@
+{
+  "version": "xiaoai-brand-1.0.0",
+  "whiteLogo": {
+    "file": "assets/brand/icon-white-original.v1.png",
+    "sha256": "19e4fe62416493dac4591570039773b15240345f1f6a55ba16a73bda459000f9",
+    "sourceSize": [1086, 717],
+    "viewBox": [0, 0, 1086, 490],
+    "includes": "ICON / CANCER CENTRE",
+    "method": "原始RGBA PNG按SVG视窗显示上部组合，不重绘、不改色、不包含下方中文"
+  }
+}
