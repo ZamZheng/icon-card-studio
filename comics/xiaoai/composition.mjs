@@ -36,8 +36,15 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   const fonts = await comicFonts(l, words.join(''));
   const colors = Object.entries(l.colors).map(([k, v]) => `--${k}:${v}`).join(';');
   let html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>小爱漫画示意</title><style>${fonts.css}\n${css}</style><body><main id="page" style="width:${l.canvas.width}px;height:${l.canvas.height}px;${colors}"><img class="art" src="${art.url}" alt="无字漫画底图">`;
-  const ribbon=l.header.ribbon, fixedRibbon=!!l.presentation?.headerTitleSingleLine;
-  const ribbonBg=fixedRibbon?`<svg class="masthead-bg" viewBox="0 0 ${l.header.width} ${l.header.height}" preserveAspectRatio="none" aria-hidden="true"><path d="M${ribbon.slant} 0 H${l.header.width} L${l.header.width-ribbon.slant} ${l.header.height} H0 Z" fill="${l.colors.navy}"/><path d="M${ribbon.slant} 0 H${ribbon.slant+ribbon.leftWidth} L${ribbon.leftWidth} ${l.header.height} H0 Z" fill="${l.colors.yellow}"/><path d="M${l.header.width-ribbon.rightWidth} 0 H${l.header.width} L${l.header.width-ribbon.slant} ${l.header.height} H${l.header.width-ribbon.slant-ribbon.rightWidth} Z" fill="${l.colors.yellow}"/></svg>`:'';
+  const ribbon=l.header.ribbon||{slant:0,leftWidth:0,rightWidth:0}, fixedRibbon=!!l.presentation?.headerTitleSingleLine;
+  const asym=ribbon?.accentStyle==='asymmetric';
+  const leftAccent=asym
+    ? `M${ribbon.slant+2} ${Math.round(l.header.height*.05)} L${ribbon.slant+ribbon.leftWidth+8} 0 L${ribbon.leftWidth+1} ${l.header.height} H0 L${Math.round(ribbon.slant*.55)} ${Math.round(l.header.height*.48)} Z`
+    : `M${ribbon.slant} 0 H${ribbon.slant+ribbon.leftWidth} L${ribbon.leftWidth} ${l.header.height} H0 Z`;
+  const rightAccent=asym
+    ? `M${l.header.width-ribbon.rightWidth} 0 H${l.header.width} L${l.header.width-ribbon.slant} ${Math.round(l.header.height*.9)} L${l.header.width-ribbon.slant-ribbon.rightWidth*.68} ${l.header.height} L${l.header.width-ribbon.slant-ribbon.rightWidth+2} ${Math.round(l.header.height*.94)} Z`
+    : `M${l.header.width-ribbon.rightWidth} 0 H${l.header.width} L${l.header.width-ribbon.slant} ${l.header.height} H${l.header.width-ribbon.slant-ribbon.rightWidth} Z`;
+  const ribbonBg=fixedRibbon?`<svg class="masthead-bg" viewBox="0 0 ${l.header.width} ${l.header.height}" preserveAspectRatio="none" aria-hidden="true"><path d="M${ribbon.slant} 0 H${l.header.width} L${l.header.width-ribbon.slant} ${l.header.height} H0 Z" fill="${l.colors.navy}"/><path d="${leftAccent}" fill="${l.colors.yellow}"/><path d="${rightAccent}" fill="${l.colors.yellow}"/></svg>`:'';
   html += `<header class="band masthead${fixedRibbon?' fixed-ribbon':''}" style="${rect([l.header.x,l.header.y,l.header.width,l.header.height])};${typography(l.typography.title)};text-align:center;${fixedRibbon?`--title-inset:${ribbon.titleInset}px;`:''}">${ribbonBg}${field('main-title', c.title)}</header>`;
   if(!fixedRibbon) html += `<svg style="position:absolute;left:0;top:0;width:${l.canvas.width}px;height:100px;pointer-events:none" viewBox="0 0 ${l.canvas.width} 100"><path d="M18 87 L55 17 L110 10 L66 87Z M1034 10 L1072 10 L1030 80 L1007 87Z" fill="${l.colors.yellow}"/></svg>`;
   for (const [i, p] of c.panels.entries()) {
