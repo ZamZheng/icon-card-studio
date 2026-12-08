@@ -52,6 +52,8 @@ export function validateNarrativeContent(c) {
       nonempty(blockText(b), '组件文字'); nonempty(b.role, '字体角色');
       if (b.align && !['left', 'center', 'right'].includes(b.align)) throw Error('对齐方式不合法');
       if (b.rotate !== undefined && (!finite(b.rotate) || Math.abs(b.rotate) > 30)) throw Error('组件旋转角度超限');
+      if (b.fontSize !== undefined && (!finite(b.fontSize) || b.fontSize < 18 || b.fontSize > 48)) throw Error('组件字号超出范围');
+      if (b.singleLine !== undefined && (typeof b.singleLine !== 'boolean' || (b.singleLine && /[\r\n]/.test(blockText(b))))) throw Error('单行组件不能包含换行');
       if (b.leader && (!Array.isArray(b.leader.to) || b.leader.to.length !== 2 || !b.leader.to.every(finite))) throw Error('指示线终点不合法');
     }
   }
@@ -79,11 +81,17 @@ export function validateNarrativeLayout(l) {
     if (l.presentation.subtitlePlacement !== undefined && l.presentation.subtitlePlacement !== 'below-heading') throw Error('副标题位置配置不合法');
     const logo=l.presentation.summaryLogo;
     if (!logo || ![logo.x,logo.y,logo.width,logo.height].every(finite) || logo.width <= 0 || logo.height <= 0 || logo.x < 0 || logo.y < 0 || logo.x + logo.width > l.summary.width || logo.y + logo.height > l.summary.height) throw Error('新版ICON白标位置不合法');
+    if (l.presentation.headerTitleSingleLine) {
+      const r=l.header?.ribbon;
+      if (!r || ![r.slant,r.leftWidth,r.rightWidth,r.titleInset].every(finite) || r.slant<=0 || r.leftWidth<=0 || r.rightWidth<=0 || r.titleInset<100 || r.titleInset*2>=l.header.width || r.slant+r.leftWidth>=r.titleInset || r.rightWidth+r.slant>=r.titleInset) throw Error('单行页头的固定背景和黄色边条设置不合法');
+      if (l.presentation.numberYellowFromPalette!==true || l.colors.yellow.toLowerCase()!=='#ffcf00') throw Error('新版序号栏必须使用锁定的ICON黄色#ffcf00');
+    }
   }
   return l;
 }
 export function validateComposition(c, l) {
   validateNarrativeContent(c); validateNarrativeLayout(l);
+  if (l.presentation?.headerTitleSingleLine && /[\r\n]/.test(c.title)) throw Error('主标题必须一行，请调整标题文本');
   for (const [i, p] of c.panels.entries()) for (const b of p.blocks) {
     const [x, y, w, h] = resolvedBlockBox(b,l), frame = l.panels[i];
     if (x < 0 || y < 0 || x + w > frame.width || y + h > frame.height) throw Error(`第${i + 1}格组件${b.id}越界`);
