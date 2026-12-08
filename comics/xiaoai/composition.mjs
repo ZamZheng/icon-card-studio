@@ -5,7 +5,7 @@ import {ROOT, esc, sha256, imageFile, checkDestination, atomicWrite} from '../..
 import {MODULE, readJson} from './content.mjs';
 import {comicFonts} from './fonts.mjs';
 import {verifyCharacter} from './render.mjs';
-import {validateComposition, storyboardDigest, verifyApprovalArtifact, blockText} from './narrative.mjs';
+import {validateComposition, storyboardDigest, verifyApprovalArtifact, blockText, displayTextMarkdown} from './narrative.mjs';
 import {fixedPresentation,applyPresentation} from './presentation.mjs';
 import {composeDiagonalArtwork} from './artwork.mjs';
 import {resolvedBlockBox} from './narrative.mjs';
@@ -57,8 +57,8 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   const s = l.signature;
   html += `<footer class="signature" style="${rect([s.x,s.y,s.width,s.height])};${typography(l.typography.signature)}"><span class="signature-mark">${signature}</span><span class="signature-words">向光而行 <span style="color:${l.colors.communityPink}">粉红伙伴</span>社区</span></footer></main></body></html>`;
   const target = await checkDestination(output, assets), stem = target.replace(/\.(png|html)$/i,'');
-  const preview = stem+'.preview.html', reportFile=stem+'.report.json';
-  for (const f of [preview,reportFile]) await checkDestination(f,assets);
+  const preview = stem+'.preview.html', reportFile=stem+'.report.json', textScriptFile=stem+'.text-script.md';
+  for (const f of [preview,reportFile,textScriptFile]) await checkDestination(f,assets);
   const browser = await chromium.launch({headless:true}); let report,png;
   try {
     const page = await browser.newPage({viewport:{width:l.canvas.width,height:l.canvas.height},deviceScaleFactor:l.canvas.scale});
@@ -80,6 +80,7 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
     if(actualFonts.some(f=>f.glyphCount>0&&!f.isCustomFont))checked.errors.push('检测到系统字体回退');
     report={ok:checked.errors.length===0,exportAllowed:checked.errors.length===0,stage,toolVersion:'xiaoai-0.2.0',columnId:c.columnId,layoutVersion:l.version,fontProfile:l.fontProfile,scriptVersion:c.scriptVersion,boardVersion:c.boardVersion,storyboardDigest:storyboardDigest(c,l),characterVersion,visualApproval:'pending',medicalReview:c.medicalReview||'pending_review',publishReady:false,contentIntegrity:!checked.errors.some(x=>x.startsWith('文字不一致')),errors:checked.errors,dimensions:{width:l.canvas.width*l.canvas.scale,height:l.canvas.height*l.canvas.scale},actualFonts:[...new Map(actualFonts.map(f=>[f.postScriptName,f])).values()],artworkSha256:art.sha256,requestedTypography:l.typography};
     report.toolVersion=l.artworkComposition?'xiaoai-0.4.1':'xiaoai-0.3.0';report.headingWidths=headingWidths;
+    report.displayTextSha256=sha256(Buffer.from(displayTextMarkdown(c)));
     if(l.artworkComposition)report.artworkComposition=l.artworkComposition;
     report.storyboardApproval=stage==='final'?'confirmed':'pending';
     if(presentation)report.whiteLogo={version:presentation.brand.version,sha256:presentation.logo.sha256,viewBox:presentation.brand.whiteLogo.viewBox};
@@ -88,6 +89,7 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   } finally {await browser.close();}
   await atomicWrite(reportFile,JSON.stringify(report,null,2)+'\n');
   if(!report.ok)throw Error('漫画排版未通过：'+report.errors.join('；')+'。PNG未覆盖。');
+  await atomicWrite(textScriptFile,displayTextMarkdown(c));
   if(png)await atomicWrite(target,png);
   const bundle=stem+'.bundle';await mkdir(path.join(bundle,'assets'),{recursive:true});
   const artName=art.sha256+path.extname(art.absolute).toLowerCase();await copyFile(art.absolute,path.join(bundle,'assets',artName));
@@ -96,6 +98,6 @@ export async function renderNarrativeComic({input, output, configFile, previewOn
   if(png && stage==='storyboard') archived.storyboardPreview={file:'comic.png',sha256:sha256(png)};
   if(approvedPreview){await copyFile(approvedPreview,path.join(bundle,'approved-storyboard.png'));archived.storyboardPreview.file='./approved-storyboard.png';}
   await writeFile(path.join(bundle,'content.json'),JSON.stringify(archived,null,2)+'\n');await writeFile(path.join(bundle,'layout.json'),JSON.stringify(l,null,2)+'\n');
-  await copyFile(reportFile,path.join(bundle,'report.json'));await copyFile(preview,path.join(bundle,'preview.html'));if(png)await copyFile(target,path.join(bundle,'comic.png'));
-  return {output:png?target:null,preview,reportFile,bundle,report};
+  await copyFile(reportFile,path.join(bundle,'report.json'));await copyFile(preview,path.join(bundle,'preview.html'));await copyFile(textScriptFile,path.join(bundle,'text-script.md'));if(png)await copyFile(target,path.join(bundle,'comic.png'));
+  return {output:png?target:null,preview,reportFile,textScriptFile,bundle,report};
 }

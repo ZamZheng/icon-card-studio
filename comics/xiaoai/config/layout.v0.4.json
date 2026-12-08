@@ -1,7 +1,7 @@
 {
   "columnId": "xiaoai-treatment-journey",
   "fontProfile": "xiaoai-fonts-0.1.0",
-  "version": "xiaoai-layout-0.4.1",
+  "version": "xiaoai-layout-0.4.2",
   "status": "user-directed-diagonal-presentation",
   "canvas": {
     "width": 1080,
@@ -161,6 +161,7 @@
   "presentation": {
     "profile": "xiaoai-diagonal-v0.4",
     "garmentBranding": "costume-integrated",
+    "subtitlePlacement": "below-heading",
     "headingTop": 1,
     "headingHeight": 60,
     "captionGap": 0,

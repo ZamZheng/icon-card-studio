@@ -24,6 +24,6 @@ try {
   } else {
     if (mode === 'render' && !values.output.toLowerCase().endsWith('.png')) throw Error('render输出必须以.png结尾');
     const result = await renderComic({input: values.input, output: values.output, configFile: values.config, diagnostic: values.diagnostic, previewOnly: mode === 'preview',stage:values.stage});
-    console.log(JSON.stringify({output: result.output, preview: result.preview, report: result.reportFile, bundle: result.bundle, ok: result.report.ok}, null, 2));
+    console.log(JSON.stringify({output: result.output, preview: result.preview, report: result.reportFile, textScript: result.textScriptFile, bundle: result.bundle, ok: result.report.ok}, null, 2));
   }
 } catch (error) {console.error(error.message); process.exitCode = 1;}

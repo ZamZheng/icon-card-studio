@@ -6,11 +6,28 @@ import os from 'node:os';
 import path from 'node:path';
 import {chromium} from 'playwright';
 import {MODULE,readJson} from '../content.mjs';
-import {validateComposition,storyboardDigest,requireStoryboardConfirmation,verifyApprovalArtifact,compileNarrativePrompt} from '../narrative.mjs';
+import {validateComposition,storyboardDigest,requireStoryboardConfirmation,verifyApprovalArtifact,compileNarrativePrompt,displayTextScript,displayTextMarkdown} from '../narrative.mjs';
 import {renderComic} from '../render.mjs';
 
 const layout=()=>readJson(path.join(MODULE,'config/layout.v0.2.json'));
 function content(){return {columnId:'xiaoai-treatment-journey',schemaVersion:2,issue:99,title:'漫画组件工程测试',scriptVersion:'S1',boardVersion:'B1',artwork:{file:'art.png'},summary:'保持画面清楚\n文字服务叙事',confirmation:{status:'pending'},panels:Array.from({length:6},(_,i)=>({heading:`第${i+1}格故事`,scene:'同一人物在具体场景中表达一个观点',intent:'一个解释任务',blocks:i===0?[{id:'caption',kind:'caption',box:[20,70,450,50],role:'caption',runs:[{text:'关键条件'},{text:'需要保留',color:'purple'}]}]:i===1?[{id:'question',kind:'speech',box:[210,70,280,210],role:'speech',runs:[{text:'这是什么意思？'}]}]:i===3?[{id:'report',kind:'prop',box:[320,140,190,50],role:'prop',runs:[{text:'报告项目'}]}]:i===5?[{id:'decision',kind:'callout',box:[270,110,263,241],role:'callout',runs:[{text:'结合具体情况\n'},{text:'由医生判断',color:'green'}]}]:[]}))};}
+
+test('文本脚本只列实际上画文字，保留空格子与准确断行',()=>{
+ const c=content(),script=displayTextScript(c),markdown=displayTextMarkdown(c);
+ assert.equal(script.panels[0].blocks[0].text,'关键条件需要保留');
+ assert.deepEqual(script.panels[2].blocks,[]);
+ assert.match(markdown,/\| 3 \| 第3格故事 \| 无 \|/);
+ assert.match(markdown,/保持画面清楚<br \/>文字服务叙事/);
+ assert.doesNotMatch(markdown,/同一人物在具体场景中表达一个观点/);
+});
+
+test('新版副标题必须紧贴本格主标题',async()=>{
+ const c=content(),l=await readJson(path.join(MODULE,'config/layout.v0.4.json'));
+ assert.throws(()=>validateComposition(c,l),/副标题须紧贴主标题下方/);
+ c.panels[0].blocks[0].attachToHeading=true;
+ c.artwork={file:'composed.png',sourceFile:'source.png',crops:Array.from({length:6},()=>({box:[0,0,520,410]}))};
+ assert.equal(validateComposition(c,l),true);
+});
 
 test('漫画组件按画面选择，允许没有统一旁白和标签，区域与角色严格校验',async()=>{
  const c=content(),l=await layout();assert.equal(validateComposition(c,l),true);
