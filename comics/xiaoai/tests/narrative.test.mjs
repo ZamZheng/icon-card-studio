@@ -96,7 +96,7 @@ test('新版固定斜切分格、标题贴合和仅ICON白标',async()=>{
   const checkBrowser=await chromium.launch({headless:true});
   try{
    const page=await checkBrowser.newPage();
-   const sample=await page.evaluate(async url=>{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [[556,110],[565,110],[575,110],[526,510],[535,510],[545,510]].map(([x,y])=>[...ctx.getImageData(x,y,1,1).data].slice(0,3));},'data:image/png;base64,'+composed.toString('base64'));
+   const sample=await page.evaluate(async ({url,top,bottom})=>{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);return [[556,top],[565,top],[575,top],[526,bottom],[535,bottom],[545,bottom]].map(([x,y])=>[...ctx.getImageData(x,y,1,1).data].slice(0,3));},{url:'data:image/png;base64,'+composed.toString('base64'),top:l.panels[0].y+12,bottom:l.panels[0].y+l.panels[0].height-10});
    assert.ok(sample[0][0]<240 && sample[2][0]<240);
    assert.deepEqual(sample[1],[255,255,255]);
    assert.ok(sample[3][0]<240 && sample[5][0]<240);
@@ -104,7 +104,11 @@ test('新版固定斜切分格、标题贴合和仅ICON白标',async()=>{
    await page.setContent(html);
    const [headingBottom,captionTop]=await page.evaluate(()=>[document.querySelector('.frame .heading').getBoundingClientRect().bottom,document.querySelector('.frame .b-caption').getBoundingClientRect().top]);
    assert.equal(captionTop,headingBottom);
+   assert.equal(await page.locator('.number').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 207, 0)');
+   assert.equal(await page.locator('.masthead-bg').count(),1);
   }finally{await checkBrowser.close();}
+  const tooLong=structuredClone(c);tooLong.title='放疗为什么需要安排这么多次以及每一次究竟有何不同？';await writeFile(input,JSON.stringify(tooLong));
+  await assert.rejects(renderComic({input,output,stage:'storyboard'}),/主标题一行放不下，请调整标题文本/);
   const copied=path.join(dir,'copied');await cp(r.bundle,copied,{recursive:true});await rm(path.join(dir,'source.png'));
   const again=await renderComic({input:path.join(copied,'content.json'),configFile:path.join(copied,'layout.json'),output:path.join(dir,'again.png'),stage:'storyboard'});
   assert.equal(again.report.ok,true);
