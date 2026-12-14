@@ -1,6 +1,6 @@
 {
   "id": "icon-blue-white",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "confirmed",
   "confirmation": {
     "by": "user",
@@ -13,6 +13,11 @@
       "date": "2026-11-30",
       "basis": "用户确认第003期R04，并要求将正文自然换行、400字重、按文意生成图标同步为正式能力",
       "scope": "正文排版及本期图标输入流程；固定背景、品牌和其余版式保留"
+    },
+    "threePointUpdate": {
+      "date": "2026-12-14",
+      "basis": "用户确认第005期R04，并明确要求把三要点排版设定写入GitHub、推送并同步Notion守则",
+      "scope": "三要点专用预设；四要点版与固定品牌背景保留"
     }
   },
   "canvas": {
@@ -139,12 +144,49 @@
       "y": 1265,
       "width": 467,
       "height": 50
+    },
+    "underline": {
+      "x": 133,
+      "y": 358,
+      "width": 310,
+      "height": 30
     }
   },
   "presets": {
     "3": {
       "rowHeight": 148,
-      "gap": 24
+      "gap": 24,
+      "typography": {
+        "title": {
+          "size": 64,
+          "lineHeight": 1.2
+        },
+        "introduction": {
+          "size": 26,
+          "weight": 400,
+          "lineHeight": 1.45
+        },
+        "pointHeading": {
+          "size": 36.8
+        }
+      },
+      "regions": {
+        "underline": {
+          "x": 110,
+          "y": 336,
+          "width": 310,
+          "height": 30
+        },
+        "introduction": {
+          "x": 48,
+          "y": 382,
+          "width": 580,
+          "height": 114
+        }
+      },
+      "capacity": {
+        "introductionLines": 3
+      }
     },
     "4": {
       "rowHeight": 114,

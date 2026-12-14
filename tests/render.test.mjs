@@ -19,9 +19,25 @@ test('四条：真实字体、完整文案、高清PNG和跨目录复现',async(
   const original=await input(base);const output=path.join(dir,'four.png');
   const r=await render({input:original,output,logo,portrait});assert.equal(r.ok,true);assert.equal(r.exportAllowed,true);assert.equal(r.publishReady,false);assert.equal(r.contentIntegrity,true);assert.equal(r.errors.length,0);
   const png=await readFile(output);assert.equal(png.readUInt32BE(16),2160);assert.equal(png.readUInt32BE(20),2700);assert.ok(Object.values(r.actualFonts).flat().every(f=>f.isCustomFont));
+  assert.equal(r.renderedTypography.title.size,72);assert.equal(r.renderedTypography.introduction.size,24);assert.equal(r.renderedTypography.pointHeading.size,32);assert.equal(r.layoutPreset.capacity.introductionLines,2);assert.equal(r.layoutPreset.regions.underline.x,133);
   const second=path.join(dir,'recreated.png');await render({input:path.join(r.bundle,'content.json'),logo:path.join(r.bundle,'logo.png'),output:second});assert.deepEqual(await readFile(second),png);
 });
-test('三条：没有空白第四项，固定母版可直接生产',async()=>{const r=await render({input:await input({...base,points:base.points.slice(0,3)},'three'),output:path.join(dir,'three.png'),logo,portrait});assert.equal(r.ok,true);assert.equal(r.icons.length,3);});
+test('三条：统一标题、大号三行引导语与放大15%的小标题自动选用，能脱离源目录复现',async()=>{
+  const data={...base,points:base.points.slice(0,3),introductionEmphasis:[],introduction:'先把这一次的文字确认。\n再准备相应的人物与图标。\n最后检查完整图面，保存可以复现的材料。'};
+  const r=await render({input:await input(data,'three'),output:path.join(dir,'three.png'),logo,portrait});
+  assert.equal(r.ok,true);assert.equal(r.icons.length,3);assert.equal(r.layoutPreset.pointCount,3);
+  assert.equal(r.renderedTypography.title.size,64);assert.equal(r.renderedTypography.introduction.size,26);assert.equal(r.renderedTypography.introduction.weight,400);assert.equal(r.renderedTypography.pointHeading.size,36.8);assert.equal(r.renderedTypography.pointBody.size,21);
+  const intro=r.metrics.find(m=>m.region==='引导语');assert.deepEqual(intro.box,{x:48,y:382,width:580,height:114,right:628,bottom:496});
+  assert.equal(r.layoutPreset.capacity.introductionLines,3);assert.equal(r.layoutPreset.regions.underline.y,336);
+  assert.equal(r.layoutPreset.rowHeight,148);assert.equal(r.layoutPreset.gap,24);assert.equal(r.metrics.filter(m=>/^知识点\d$/.test(m.region)).length,3);
+  const saved=JSON.parse(await readFile(path.join(r.bundle,'content.json'),'utf8'));assert.equal(saved.introduction,data.introduction);
+  const second=path.join(dir,'three-recreated.png');await render({input:path.join(r.bundle,'content.json'),logo:path.join(r.bundle,'logo.png'),output:second});assert.deepEqual(await readFile(second),await readFile(r.output));
+});
+test('三行引导语容量只应用于三要点，超限保留报告并拒绝正式导出',async()=>{
+  const intro='第一行。\n第二行。\n第三行。';
+  await assert.rejects(render({input:await input({...base,introduction:intro,introductionEmphasis:[]},'four-intro-overflow'),output:path.join(dir,'four-intro-overflow.png'),logo,portrait}),/引导语/);
+  await assert.rejects(render({input:await input({...base,points:base.points.slice(0,3),introduction:intro+'\n第四行。',introductionEmphasis:[]},'three-intro-overflow'),output:path.join(dir,'three-intro-overflow.png'),logo,portrait}),/引导语/);
+});
 test('长正文失败，保留报告并且不覆盖旧PNG',async()=>{const output=path.join(dir,'protected.png');await writeFile(output,'previous-success');const data=structuredClone(base);data.points[0].body='这是一段很长的文字。'.repeat(70);await assert.rejects(render({input:await input(data,'long'),output,logo,portrait}),/排版检查失败/);assert.equal(await readFile(output,'utf8'),'previous-success');const report=JSON.parse(await readFile(path.join(dir,'protected.report.json'),'utf8'));assert.equal(report.exportAllowed,false);assert.ok(report.errors.some(e=>e.region.includes('知识点1')));});
 test('长标题不静默缩字或截断',async()=>{await assert.rejects(render({input:await input({...base,title:'标题过长'.repeat(25),titleEmphasis:[]},'title-long'),output:path.join(dir,'title-long.png'),logo,portrait}),/主标题/);});
 test('缺少肖像不能正式出图；诊断预览明确标识',async()=>{const i=await input(base,'missing');await assert.rejects(render({input:i,output:path.join(dir,'missing.png')}),/未提供人物肖像/);const r=await render({input:i,output:path.join(dir,'diagnostic.html'),preview:true,diagnostic:true});assert.equal(r.exportAllowed,false);assert.match(await readFile(r.preview,'utf8'),/工程预览 · 品牌资产未齐/);});

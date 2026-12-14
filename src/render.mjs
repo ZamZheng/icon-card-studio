@@ -17,6 +17,9 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
   if(path.extname(output)!==(preview?'.html':'.png'))throw Error(preview?'预览输出须为.html':'正式输出须为.png');
   const lock=await verifyPackage(),master=await json(path.join(ROOT,'config/master.v1.json'));
   const absoluteInput=await realpath(path.resolve(input)),data=validateContent(await json(absoluteInput));
+  const preset=master.presets[data.points.length];
+  for(const section of ['typography','regions'])for(const [name,override] of Object.entries(preset[section]||{}))master[section][name]={...master[section][name],...override};
+  master.capacity={...master.capacity,...preset.capacity};
   const icons=await loadPointIcons(data.points,await json(path.join(ROOT,'config/icons.json')),path.dirname(absoluteInput));
   const logoSource=logo?await imageFile(path.resolve(logo)):await installedLogo();
   const portraitPath=portrait?path.resolve(portrait):data.portrait?.file?path.resolve(path.dirname(absoluteInput),data.portrait.file):null;
@@ -34,9 +37,9 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
   let css=fonts.css+await readFile(path.join(ROOT,'template/card.css'),'utf8');
   css+='\n:root{'+Object.entries(master.colors).map(([k,v])=>`--${k}:${v}`).join(';')+'}';
   for(const [role,r] of Object.entries(master.typography))css+=`[data-role="${role}"]{font-family:"${r.family}";font-size:${r.size}px;font-weight:${r.weight};font-style:${r.style||'normal'};line-height:${r.lineHeight}}`;
-  const selector={logo:'#logo',masthead:'#masthead',title:'#title',introduction:'#introduction',portrait:'#portrait-frame',points:'#points',reminder:'#reminder-panel',signature:'#signature'};
+  const selector={logo:'#logo',masthead:'#masthead',title:'#title',underline:'#underline',introduction:'#introduction',portrait:'#portrait-frame',points:'#points',reminder:'#reminder-panel',signature:'#signature'};
   for(const [name,rect] of Object.entries(master.regions))css+=`${selector[name]}{left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px}`;
-  const preset=master.presets[data.points.length];css+=`:root{--row-height:${preset.rowHeight}px;--row-gap:${preset.gap}px}`;
+  css+=`:root{--row-height:${preset.rowHeight}px;--row-gap:${preset.gap}px}`;
   const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});
   try{
     const context=await browser.newContext({viewport:{width:1080,height:1350},deviceScaleFactor:2});
@@ -112,7 +115,7 @@ export async function render({input,output,logo,portrait,preview=false,diagnosti
       if(!actualFonts[role].length||actualFonts[role].some(f=>!f.isCustomFont))checks.errors.push({region:role,type:'font-fallback',detail:'未使用完整本地字体'});
     }
     const renderedTypography=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('[data-role]')].map(el=>{const s=getComputedStyle(el);return [el.dataset.role,{family:s.fontFamily,size:parseFloat(s.fontSize),weight:Number(s.fontWeight),whiteSpace:s.whiteSpace}];})));
-    const report={schemaVersion:1,toolVersion:master.version,masterStatus:master.status,packageHash:sha256(JSON.stringify(lock)),runtime:{node:process.versions.node,browser:browser.version(),platform:process.platform,arch:process.arch},ok:checks.errors.length===0,exportAllowed:checks.errors.length===0&&missing.length===0&&!diagnostic,errors:checks.errors,warnings:missing,contentIntegrity:true,contentSha256:sha256(JSON.stringify(data)),logoSha256:logoSource?.sha256,portraitSha256:portraitSource?.sha256,reviewStatus:data.reviewStatus,visualApproval:'pending',publishReady:false,icons:icons.map(({semantics,svg,asset,...i})=>i),fontFiles:fonts.files,actualFonts,renderedTypography,metrics:checks.metrics};
+    const report={schemaVersion:1,toolVersion:master.version,masterStatus:master.status,layoutPreset:{pointCount:data.points.length,rowHeight:preset.rowHeight,gap:preset.gap,regions:master.regions,capacity:master.capacity},packageHash:sha256(JSON.stringify(lock)),runtime:{node:process.versions.node,browser:browser.version(),platform:process.platform,arch:process.arch},ok:checks.errors.length===0,exportAllowed:checks.errors.length===0&&missing.length===0&&!diagnostic,errors:checks.errors,warnings:missing,contentIntegrity:true,contentSha256:sha256(JSON.stringify(data)),logoSha256:logoSource?.sha256,portraitSha256:portraitSource?.sha256,reviewStatus:data.reviewStatus,visualApproval:'pending',publishReady:false,icons:icons.map(({semantics,svg,asset,...i})=>i),fontFiles:fonts.files,actualFonts,renderedTypography,metrics:checks.metrics};
     await atomicWrite(previewFile,await page.content());await atomicWrite(reportFile,JSON.stringify(report,null,2)+'\n');
     if(preview)return {...report,preview:previewFile,report:reportFile};
     if(!report.exportAllowed)throw Error('排版检查失败：'+checks.errors.map(e=>`${e.region}：${e.detail}`).join('；')+`。报告：${reportFile}；未覆盖正式PNG`);
