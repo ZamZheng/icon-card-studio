@@ -1,0 +1,11 @@
+{
+  "version": "xiaoai-brand-2.0.0",
+  "whiteLogo": {
+    "file": "assets/brand/icon-white-original.v1.png",
+    "sha256": "19e4fe62416493dac4591570039773b15240345f1f6a55ba16a73bda459000f9",
+    "sourceSize": [1086, 717],
+    "viewBox": [0, 0, 1086, 365],
+    "includes": "ICON",
+    "method": "原始白色RGBA PNG只显示上方ICON字样；CANCER CENTRE和下方中文不进入紫色总结条"
+  }
+}

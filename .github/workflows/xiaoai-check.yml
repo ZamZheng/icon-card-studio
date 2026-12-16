@@ -1,0 +1,19 @@
+name: Xiaoai comic framework
+on:
+  push:
+    paths: ['comics/xiaoai/**', '.agents/skills/xiaoai-comic/**', '.github/workflows/xiaoai-check.yml']
+  pull_request:
+    paths: ['comics/xiaoai/**', '.agents/skills/xiaoai-comic/**', '.github/workflows/xiaoai-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: node --test comics/xiaoai/tests/*.test.mjs
